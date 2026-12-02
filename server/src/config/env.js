@@ -44,7 +44,8 @@ export function loadConfig() {
   const nodeEnv = trim(process.env.NODE_ENV) || 'development';
   const isProd = nodeEnv === 'production';
   const jwtSecret = trim(process.env.JWT_SECRET);
-  const clientOriginRaw = trim(process.env.CLIENT_ORIGIN) || (isProd ? '' : 'http://localhost:5173');
+  const clientOriginRaw = [process.env.CLIENT_ORIGIN, process.env.FRONTEND_URL, process.env.CLIENT_URL, process.env.CORS_ORIGIN]
+    .map(trim).filter(Boolean).join(',') || (isProd ? '' : 'http://localhost:5173');
   const clientOrigins = parseAllowedOrigins(clientOriginRaw, isProd);
   const atlasMongoUri = trim(process.env.MONGODB_ATLAS_URI);
   const configuredMongoUri = trim(process.env.MONGODB_URI);
