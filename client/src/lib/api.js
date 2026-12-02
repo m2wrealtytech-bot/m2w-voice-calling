@@ -1,6 +1,7 @@
 const TOKEN_KEY = 'm2w_auth_token';
+const PRODUCTION_API_BASE_URL = 'https://server-production-d072f069.up.railway.app';
 const ENV_API_BASE = typeof import.meta !== 'undefined' && import.meta.env
-  ? String(import.meta.env.VITE_API_BASE_URL || '').trim()
+  ? String(import.meta.env.VITE_API_BASE_URL || (import.meta.env.PROD ? PRODUCTION_API_BASE_URL : '')).trim()
   : '';
 
 export function normalizeApiBaseUrl(raw = ENV_API_BASE) {

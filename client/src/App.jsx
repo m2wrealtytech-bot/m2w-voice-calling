@@ -170,6 +170,9 @@ function AppShell() {
         apiFetch('/api/auth/status', { retryOnNetworkError: true }),
         apiFetch('/api/health', { retryOnNetworkError: true }).catch(() => null)
       ]);
+      if (!statusRes || typeof statusRes.hasUsers !== 'boolean') {
+        throw new Error('The backend returned an invalid authentication status. Check the production API connection and try again.');
+      }
       setAuthStatus(statusRes);
       setHealth(healthRes);
 
