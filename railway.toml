@@ -1,3 +1,4 @@
+# Nixpacks runs npm ci itself; no buildCommand needed.
 [build]
 builder = "NIXPACKS"
 
