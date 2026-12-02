@@ -1,6 +1,5 @@
 [build]
 builder = "NIXPACKS"
-buildCommand = "npm ci --omit=dev"
 
 [deploy]
 startCommand = "npm run start -w server"
