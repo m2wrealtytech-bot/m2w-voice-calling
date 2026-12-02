@@ -1,3 +1,4 @@
+// Entry point for the API server.
 import { loadConfig, validateEnvironment } from './config/env.js';
 import { createDataStore } from './db/store.js';
 import { createCampaignQueueManager } from './services/queue.js';
