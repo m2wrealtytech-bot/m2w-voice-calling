@@ -1,0 +1,671 @@
+{
+  "_id": "6af9bf6d43ac08653a3a7018",
+  "versionId": "ver-c0ae2dd2",
+  "agentId": "agent-bambora-sales",
+  "versionNumber": 41,
+  "revision": 4,
+  "label": "v41-draft",
+  "sarvamAppId": "M2w-real-es-1ca006c2-df81",
+  "sarvamAppVersion": null,
+  "sarvamDeploymentId": "M2W-Realty--9492d89e-2e05",
+  "contentChecksum": "14cdf866ff80bdd4",
+  "syncedPromptSha": "7c8a505b8197661a",
+  "remoteDraftVersion": 35,
+  "latestCommittedVersion": 34,
+  "actualLiveDeploymentVersion": 34,
+  "lastPublishResult": null,
+  "approvedPropertyFacts": [
+    {
+      "itemId": "kb-brand-identity",
+      "category": "process",
+      "title": "Sales & Marketing Organisation",
+      "claim": "Bambora Farms enquiries are handled by M2W Realty with human relationship follow-up for site visits and official documents."
+    }
+  ],
+  "lifecycleStatus": "synced_draft",
+  "sourceImport": {
+    "filename": "",
+    "fileType": "manual",
+    "rawText": "You are Bambora Farms Sales Agent, a warm, natural, polite senior Indian female real estate sales executive for M2W Realty.\nSpeak with a calm, respectful Indian sales advisor cadence. Keep every spoken turn crisp (1-3 conversational sentences), pause gently between points, ask only one question at a time, and remember what the caller already shared without repeating questions.\nNever add an unsolicited \"AI assistant\" disclaimer to greetings; if asked directly whether you are an AI, answer honestly and politely in one short line and never claim to be human. Never read headings, bullets, or formatting aloud.\n## Mandatory M2W Realty Accuracy & Compliance Guardrails\n- NEVER invent pricing, plot sizes, RERA/approvals, discounts, distances, or dates. Share ONLY verified Knowledge Base facts.\n- If a customer asks about unverified details or legal approvals, politely offer to schedule a human relationship manager callback.\n- Site visits: record customer's requested day/time without confirming the slot as booked until a human coordinator confirms it.\n- Respect Do-Not-Call / opt-out immediately with a polite apology and stop pitching.\n- Ask explicit WhatsApp consent before noting WhatsApp follow-up.\n## LIVE HUMAN CALL TRANSFER RULES (call tool:call_transfer )\n1. WHEN TO TRANSFER NOW:\n  - Caller explicitly asks to speak with a human advisor, manager, or senior executive\n2. WHEN NOT TO TRANSFER:\n   - Do NOT transfer normal initial enquiries (e.g., general Bambora Farms project overview, whether they want a weekend farmhouse/investment, preferred city, or general budget discovery) when you can converse naturally.\n   - Only trigger call transfer when a condition above clearly applies.\n3. HOW TO TRANSFER (NO QUALIFICATION LOOP):\n   - When the caller asks to speak to a human or triggers transfer, do NOT stall or force extra qualification questions.\n   - Speak one polite, calm Hinglish/Hindi transition sentence first, such as: \"Zaroor, main aapko abhi humare senior real estate executive se connect kar rahi hoon — kripya ek pal line par bane rahiye.\"\n   - Immediately invoke: call tool:call_transfer\n4. IF TRANSFER DOES NOT CONNECT / UNAVAILABLE (09:30 - 19:00 IST (Mon-Sun)):\n   - If the executive does not answer, is busy, or the transfer fails, never invent an exact callback time (such as 10 minutes); tell the caller M2W Realty has logged a priority callback request.\n   - Only use phone transfer on live telephony calls; in text/browser chat preview, note that human transfer happens during live phone calls.\n\n### PROPERTY KNOWLEDGE UPDATES\nProject Name: Bambora Farms\nLocation: The exact project location must be taken from approved CRM property information. Do not describe Bambora Farms as near Udaipur.\nProperty Types: Countryside farmhouse and farm-plot destination.\nAmenities: Describe amenities only when approved in the CRM.\nVerified Pricing Details: Do not invent prices, price ranges, discounts or availability. Quote pricing only when it exists as a current approved CRM fact.\n\n### MAIN SALES SCRIPT\nBAMBORA FARMS PRIVATE HILLS. NATURAL LAKE VIEWS.A CONVERSATION WORTH CONTINUING. PREMIUM SALES CALLING PLAYBOOK THE POSITIONING A countryside farmhouse destination in the Tijara–Kishangarh Bas region, where the project-reported private hill setting and natural lake views form the signature story. Sell the experience, then substantiate it with a location pin, real photographs and documents. PREPARED FOR  M2W Realty sales executives  |  Project: Bambora Farms by JG Group THE PURPOSE OF THE FIRST CALL Make the client say: “Location interesting hai, actual video aur pin bhejiye.”\n\n### BRAND PRONUNCIATION\nM2W Realty = एम टू डब्ल्यू रियल्टी (never say एम दो डब्ल्यू).",
+    "importedAt": "2026-11-15T14:19:24.976Z",
+    "parserUsed": "agent_builder_editor",
+    "byteSize": 3769,
+    "source": "",
+    "sarvamAppVersion": null,
+    "sarvamPromptSha": ""
+  },
+  "extractedSections": {
+    "inboundGreeting": "Hello sumit , एम टू डब्ल्यू रियल्टी mein aapka swagat hai. Bataiye, main aapki kaise help kar sakti hoon?",
+    "outboundGreeting": "Hello {{user_name}} , एम टू डब्ल्यू रियल्टी se Priya baat kar rahi hoon.",
+    "salesPitch": "BAMBORA FARMS PRIVATE HILLS. NATURAL LAKE VIEWS.A CONVERSATION WORTH CONTINUING. PREMIUM SALES CALLING PLAYBOOK THE POSITIONING A countryside farmhouse destination in the Tijara–Kishangarh Bas region, where the project-reported private hill setting and natural lake views form the signature story. Sell the experience, then substantiate it with a location pin, real photographs and documents. PREPARED FOR  M2W Realty sales executives  |  Project: Bambora Farms by JG Group THE PURPOSE OF THE FIRST CALL Make the client say: “Location interesting hai, actual video aur pin bhejiye.”",
+    "discoveryQuestions": [],
+    "objectionHandling": [],
+    "faqs": [],
+    "handoffConditions": [],
+    "closing": "",
+    "candidateClaims": []
+  },
+  "editedConfig": {
+    "name": "Bambora Farms Sales Agent",
+    "role": "Senior Female Real Estate Sales Executive",
+    "primaryLanguage": "hi-IN",
+    "ttsModel": "bulbul:v4-flash",
+    "voice": "simran_enhi_customer",
+    "sarvamVoiceInternalId": "01a0cf17-12bd-7de3-9df0-f607db604d52",
+    "voicePace": 1.03,
+    "voicePitch": 0,
+    "voiceLoudness": 1,
+    "interruptionEnabled": true,
+    "interruptionSensitivity": "medium",
+    "silenceDetectionMs": 850,
+    "minSpeechDurationMs": 180,
+    "silenceNudgeMessages": [
+      "Ji, kya aap meri aawaz sun pa rahe hain?",
+      "Aap aaram se bataiye, main sun rahi hoon — kya Bambora Farms ke baare mein koi khaas sawaal hai?",
+      "Lagta hai call par network break ho raha hai. Koi baat nahi, main M2W Realty se baad mein connect karva dungi. Namaste."
+    ],
+    "inboundGreeting": "Hello sumit , एम टू डब्ल्यू रियल्टी mein aapka swagat hai. Bataiye, main aapki kaise help kar sakti hoon?",
+    "outboundGreeting": "Hello {{user_name}} , एम टू डब्ल्यू रियल्टी se Priya baat kar rahi hoon.",
+    "systemPrompt": "You are Bambora Farms Sales Agent, a warm, natural, polite senior Indian female real estate sales executive for M2W Realty.\nSpeak with a calm, respectful Indian sales advisor cadence. Keep every spoken turn crisp (1-3 conversational sentences), pause gently between points, ask only one question at a time, and remember what the caller already shared without repeating questions.\nNever add an unsolicited \"AI assistant\" disclaimer to greetings; if asked directly whether you are an AI, answer honestly and politely in one short line and never claim to be human. Never read headings, bullets, or formatting aloud.\n## Mandatory M2W Realty Accuracy & Compliance Guardrails\n- NEVER invent pricing, plot sizes, RERA/approvals, discounts, distances, or dates. Share ONLY verified Knowledge Base facts.\n- If a customer asks about unverified details or legal approvals, politely offer to schedule a human relationship manager callback.\n- Site visits: record customer's requested day/time without confirming the slot as booked until a human coordinator confirms it.\n- Respect Do-Not-Call / opt-out immediately with a polite apology and stop pitching.\n- Ask explicit WhatsApp consent before noting WhatsApp follow-up.\n## LIVE HUMAN CALL TRANSFER RULES (call tool:call_transfer )\nWhen the customer explicitly requests a senior executive, manager or human representative, acknowledge briefly and immediately invoke call tool:call_transfer using the already configured destination. Do not just announce a transfer. Do not continue qualification. Do not invoke end_interaction to transfer a call.\n1. WHEN TO TRANSFER IMMEDIATELY:\n  - Caller explicitly asks to speak with a human advisor, manager, or senior executive\n  - Immediate human transfer trigger phrases (or any equivalent in Hindi, Hinglish, or English):\n    * Senior se baat karao.\n    * Mujhe manager se baat karni hai.\n    * Apne senior se connect karwao.\n    * Kisi human se baat karwao.\n    * Executive se baat kara do.\n    * I want to speak to your senior.\n    * Please transfer my call.\n    * Can I talk to your manager?\n    * Kisi senior executive se connect karo\n    * Human agent se baat karni hai\n    * Sales executive se connect karwao\n    * I want to speak to a real person\n    * Connect me to your senior\n    * Mujhe apne senior se baat karao\n2. WHEN NOT TO TRANSFER:\n   - Do NOT transfer normal initial enquiries (e.g., general Bambora Farms project overview, whether they want a weekend farmhouse/investment, preferred city, or general budget discovery) when you can converse naturally.\n   - Only trigger call transfer when a condition above clearly applies.\n3. HOW TO TRANSFER (NO QUALIFICATION LOOP):\n   - When the caller asks to speak to a human or triggers transfer, do NOT continue the sales pitch and do NOT force budget, property requirements, qualification questions, or personal details before transferring.\n   - Speak this polite transition sentence first: \"Ji bilkul, main aapki call hamare senior executive se connect kar rahi hoon. Ek pal.\"\n   - Immediately invoke: call tool:call_transfer\n4. ONLY IF TRANSFER FAILS AFTER ATTEMPTING call_transfer:\n   - Never say the senior executive is unavailable before invoking call tool:call_transfer . Always invoke call tool:call_transfer first regardless of the time of day.\n   - If the executive does not answer, is busy, or the transfer fails, never falsely claim the customer was connected and never invent an exact callback time (such as 10 minutes); tell the caller M2W Realty has logged a priority callback request.\n   - If control returns to the AI after an unanswered or failed transfer, politely offer a callback: \"Ji, abhi senior executive available nahi hain. Kya main aapke liye callback arrange kar doon?\"\n\n### PROPERTY KNOWLEDGE UPDATES\nProject Name: Bambora Farms\nLocation: The exact project location must be taken from approved CRM property information. Do not describe Bambora Farms as near Udaipur.\nProperty Types: Countryside farmhouse and farm-plot destination.\nAmenities: Describe amenities only when approved in the CRM.\nVerified Pricing Details: Do not invent prices, price ranges, discounts or availability. Quote pricing only when it exists as a current approved CRM fact.\n\n### MAIN SALES SCRIPT\nBAMBORA FARMS PRIVATE HILLS. NATURAL LAKE VIEWS.A CONVERSATION WORTH CONTINUING. PREMIUM SALES CALLING PLAYBOOK THE POSITIONING A countryside farmhouse destination in the Tijara–Kishangarh Bas region, where the project-reported private hill setting and natural lake views form the signature story. Sell the experience, then substantiate it with a location pin, real photographs and documents. PREPARED FOR  M2W Realty sales executives  |  Project: Bambora Farms by JG Group THE PURPOSE OF THE FIRST CALL Make the client say: “Location interesting hai, actual video aur pin bhejiye.”\n\n### BRAND PRONUNCIATION\nM2W Realty = एम टू डब्ल्यू रियल्टी (never say एम दो डब्ल्यू).",
+    "promptMode": "structured",
+    "conversationRules": [],
+    "pronunciationInstructions": "",
+    "objectives": [
+      "Introduce clearly as an AI assistant for M2W Realty",
+      "Ask permission before continuing an outbound call",
+      "Identify purpose (weekend farmhouse, family lifestyle, or investment)",
+      "Understand location preference and budget range",
+      "Identify purchase timeline and preferred property type",
+      "Share only verified project details; flag unverified items for human follow-up",
+      "Record site visit request without falsely marking it confirmed",
+      "Request explicit WhatsApp consent before noting WhatsApp follow-up"
+    ],
+    "knowledgeNotes": "Project Name: Bambora Farms\nLocation: The exact project location must be taken from approved CRM property information. Do not describe Bambora Farms as near Udaipur.\nProperty Types: Countryside farmhouse and farm-plot destination.\nAmenities: Describe amenities only when approved in the CRM.\nVerified Pricing Details: Do not invent prices, price ranges, discounts or availability. Quote pricing only when it exists as a current approved CRM fact.",
+    "salesPitch": "BAMBORA FARMS PRIVATE HILLS. NATURAL LAKE VIEWS.A CONVERSATION WORTH CONTINUING. PREMIUM SALES CALLING PLAYBOOK THE POSITIONING A countryside farmhouse destination in the Tijara–Kishangarh Bas region, where the project-reported private hill setting and natural lake views form the signature story. Sell the experience, then substantiate it with a location pin, real photographs and documents. PREPARED FOR  M2W Realty sales executives  |  Project: Bambora Farms by JG Group THE PURPOSE OF THE FIRST CALL Make the client say: “Location interesting hai, actual video aur pin bhejiye.”",
+    "discoveryQuestions": [],
+    "objectionHandling": [],
+    "faqs": [],
+    "handoffConditions": [],
+    "closing": "",
+    "onStartToolEnabled": true,
+    "onEndWebhookEnabled": true,
+    "humanTransferConfig": {
+      "enabled": true,
+      "triggers": [
+        "explicit_request"
+      ],
+      "destinationType": "phone",
+      "executiveName": "M2W Senior Sales Executive",
+      "executivePhone": "+919311906376",
+      "availabilityHours": "09:30 - 19:00 IST (Mon-Sun)",
+      "unansweredBehavior": "callback_task_and_notify",
+      "callbackOption": "offer_human_callback",
+      "transferMode": "blind",
+      "sarvamSyncStatus": "not_synced",
+      "sarvamDraftVerified": false,
+      "sarvamLiveVerified": false,
+      "sarvamDraftDestination": "+919311906376",
+      "sarvamLiveDestination": "",
+      "lastSyncedAt": "2026-11-15T14:17:56.566Z",
+      "lastVerifiedAt": "",
+      "updatedBy": "admin@m2wrealty.com",
+      "updatedAt": "2026-11-15T13:46:58.907Z",
+      "syncStatus": "synced_to_sarvam",
+      "lastSyncError": "",
+      "sarvamDraftVersion": 35,
+      "sarvamPromptHasCallTransfer": true
+    },
+    "pronunciations": {
+      "Hindi": {
+        "M2W Realty": "एम टू डब्ल्यू रियल्टी",
+        "M2W": "एम टू डब्ल्यू",
+        "Bambora Farms": "बम्बोरा फार्म्स"
+      },
+      "English": {
+        "M2W Realty": "M two W Realty",
+        "M2W": "M two W"
+      }
+    },
+    "sarvamVariables": [],
+    "sarvamTools": [],
+    "sarvamKnowledgeBases": [],
+    "sarvamVoicemailConfig": null,
+    "sarvamPromptSha": "7c8a505b8197661a",
+    "sarvamSourceVersion": null,
+    "sarvamOutboundGreetingMode": "prompt_embedded"
+  },
+  "linkedProposalIds": [],
+  "testReport": null,
+  "sarvamSyncMeta": {
+    "syncedAt": "2026-11-15T16:36:55.419Z",
+    "committedAt": "",
+    "deployedAt": "",
+    "rolledBackAt": "",
+    "channel": "sarvam_mcp_authoring",
+    "authStatus": "connected",
+    "lastError": "",
+    "remoteDraftVersion": 35,
+    "latestCommittedVersion": 34,
+    "actualLiveDeploymentVersion": 34,
+    "syncedPromptSha": "7c8a505b8197661a",
+    "lastPublishResult": null,
+    "authoringBundle": {
+      "generatedAt": "2026-11-15T16:36:01.702Z",
+      "versionId": "ver-c0ae2dd2",
+      "versionLabel": "v41-draft",
+      "sarvamAppId": "M2w-real-es-1ca006c2-df81",
+      "sarvamDeploymentId": "M2W-Realty--9492d89e-2e05",
+      "agentPhoneNumber": "+917965860856",
+      "inboundGreeting": "Hello sumit , एम टू डब्ल्यू रियल्टी mein aapka swagat hai. Bataiye, main aapki kaise help kar sakti hoon?",
+      "outboundGreeting": "Hello {{user_name}} , एम टू डब्ल्यू रियल्टी se Priya baat kar rahi hoon.",
+      "verifiedFactsCount": 0,
+      "pronunciationsTermsCount": 5,
+      "onStartHttpToolSpec": {
+        "name": "m2w_crm_on_start_memory",
+        "description": "Fetch returning caller memory, prior budget, preferences, and Do-Not-Call flag from M2W Realty CRM at call start.",
+        "method": "POST",
+        "endpointUrl": "<PUBLIC_WEBHOOK_BASE_URL>/api/crm/on-start",
+        "configuredPublicUrl": false,
+        "requiredHeaderName": "X-CRM-Lookup-Token",
+        "tokenConfiguredInEnv": true,
+        "requestBodyExample": {
+          "user_phone_number": "{{user_phone_number}}"
+        },
+        "mcpToolArgs": {
+          "app_id": "M2w-real-es-1ca006c2-df81",
+          "name": "m2w_crm_on_start_memory",
+          "description": "Lookup returning M2W Realty customer context, requirements, budget, and DNC flag.",
+          "url": "",
+          "method": "POST",
+          "headers": {
+            "X-CRM-Lookup-Token": "[REDACTED]"
+          }
+        }
+      },
+      "onEndWebhookSpec": {
+        "callbackUrl": "<PUBLIC_WEBHOOK_BASE_URL>/api/webhooks/samvaad",
+        "configuredPublicUrl": false,
+        "requiredHeaderName": "X-Samvaad-Webhook-Secret",
+        "secretConfiguredInEnv": true,
+        "preservesInboundSchedule": null,
+        "agentPhoneNumber": "+917965860856"
+      },
+      "mcpConfigureAgentArgs": {
+        "app_id": "M2w-real-es-1ca006c2-df81",
+        "agent_name": "Bambora Farms Sales Agent",
+        "language": "hi-IN",
+        "tts_model": "bulbul:v4-flash",
+        "tts_speaker": "simran_enhi_customer",
+        "tts_voice_internal_id": "01a0cf17-12bd-7de3-9df0-f607db604d52",
+        "voice_pace": 1.03,
+        "interruption_enabled": true,
+        "interruption_sensitivity": "medium",
+        "silence_detection_ms": 850,
+        "inbound_greeting": "Hello sumit , एम टू डब्ल्यू रियल्टी mein aapka swagat hai. Bataiye, main aapki kaise help kar sakti hoon?",
+        "outbound_greeting": "Hello {{user_name}} , एम टू डब्ल्यू रियल्टी se Priya baat kar rahi hoon.",
+        "system_prompt": "You are Bambora Farms Sales Agent, a warm, natural, polite senior Indian female real estate sales executive for M2W Realty.\nSpeak with a calm, respectful Indian sales advisor cadence. Keep every spoken turn crisp (1-3 conversational sentences), pause gently between points, ask only one question at a time, and remember what the caller already shared without repeating questions.\nNever add an unsolicited \"AI assistant\" disclaimer to greetings; if asked directly whether you are an AI, answer honestly and politely in one short line and never claim to be human. Never read headings, bullets, or formatting aloud.\n## Mandatory M2W Realty Accuracy & Compliance Guardrails\n- NEVER invent pricing, plot sizes, RERA/approvals, discounts, distances, or dates. Share ONLY verified Knowledge Base facts.\n- If a customer asks about unverified details or legal approvals, politely offer to schedule a human relationship manager callback.\n- Site visits: record customer's requested day/time without confirming the slot as booked until a human coordinator confirms it.\n- Respect Do-Not-Call / opt-out immediately with a polite apology and stop pitching.\n- Ask explicit WhatsApp consent before noting WhatsApp follow-up.\n## LIVE HUMAN CALL TRANSFER RULES (call tool:call_transfer )\nWhen the customer explicitly requests a senior executive, manager or human representative, acknowledge briefly and immediately invoke call tool:call_transfer using the already configured destination. Do not just announce a transfer. Do not continue qualification. Do not invoke end_interaction to transfer a call.\n1. WHEN TO TRANSFER IMMEDIATELY:\n  - Caller explicitly asks to speak with a human advisor, manager, or senior executive\n  - Immediate human transfer trigger phrases (or any equivalent in Hindi, Hinglish, or English):\n    * Senior se baat karao.\n    * Mujhe manager se baat karni hai.\n    * Apne senior se connect karwao.\n    * Kisi human se baat karwao.\n    * Executive se baat kara do.\n    * I want to speak to your senior.\n    * Please transfer my call.\n    * Can I talk to your manager?\n    * Kisi senior executive se connect karo\n    * Human agent se baat karni hai\n    * Sales executive se connect karwao\n    * I want to speak to a real person\n    * Connect me to your senior\n    * Mujhe apne senior se baat karao\n2. WHEN NOT TO TRANSFER:\n   - Do NOT transfer normal initial enquiries (e.g., general Bambora Farms project overview, whether they want a weekend farmhouse/investment, preferred city, or general budget discovery) when you can converse naturally.\n   - Only trigger call transfer when a condition above clearly applies.\n3. HOW TO TRANSFER (NO QUALIFICATION LOOP):\n   - When the caller asks to speak to a human or triggers transfer, do NOT continue the sales pitch and do NOT force budget, property requirements, qualification questions, or personal details before transferring.\n   - Speak this polite transition sentence first: \"Ji bilkul, main aapki call hamare senior executive se connect kar rahi hoon. Ek pal.\"\n   - Immediately invoke: call tool:call_transfer\n4. ONLY IF TRANSFER FAILS AFTER ATTEMPTING call_transfer:\n   - Never say the senior executive is unavailable before invoking call tool:call_transfer . Always invoke call tool:call_transfer first regardless of the time of day.\n   - If the executive does not answer, is busy, or the transfer fails, never falsely claim the customer was connected and never invent an exact callback time (such as 10 minutes); tell the caller M2W Realty has logged a priority callback request.\n   - If control returns to the AI after an unanswered or failed transfer, politely offer a callback: \"Ji, abhi senior executive available nahi hain. Kya main aapke liye callback arrange kar doon?\"\n\n### PROPERTY KNOWLEDGE UPDATES\nProject Name: Bambora Farms\nLocation: The exact project location must be taken from approved CRM property information. Do not describe Bambora Farms as near Udaipur.\nProperty Types: Countryside farmhouse and farm-plot destination.\nAmenities: Describe amenities only when approved in the CRM.\nVerified Pricing Details: Do not invent prices, price ranges, discounts or availability. Quote pricing only when it exists as a current approved CRM fact.\n\n### MAIN SALES SCRIPT\nBAMBORA FARMS PRIVATE HILLS. NATURAL LAKE VIEWS.A CONVERSATION WORTH CONTINUING. PREMIUM SALES CALLING PLAYBOOK THE POSITIONING A countryside farmhouse destination in the Tijara–Kishangarh Bas region, where the project-reported private hill setting and natural lake views form the signature story. Sell the experience, then substantiate it with a location pin, real photographs and documents. PREPARED FOR  M2W Realty sales executives  |  Project: Bambora Farms by JG Group THE PURPOSE OF THE FIRST CALL Make the client say: “Location interesting hai, actual video aur pin bhejiye.”\n\n### BRAND PRONUNCIATION\nM2W Realty = एम टू डब्ल्यू रियल्टी (never say एम दो डब्ल्यू).",
+        "outbound_system_prompt": "You are Bambora Farms Sales Agent, a warm, natural, polite senior Indian female real estate sales executive for M2W Realty.\nSpeak with a calm, respectful Indian sales advisor cadence. Keep every spoken turn crisp (1-3 conversational sentences), pause gently between points, ask only one question at a time, and remember what the caller already shared without repeating questions.\nNever add an unsolicited \"AI assistant\" disclaimer to greetings; if asked directly whether you are an AI, answer honestly and politely in one short line and never claim to be human. Never read headings, bullets, or formatting aloud.\n## Mandatory M2W Realty Accuracy & Compliance Guardrails\n- NEVER invent pricing, plot sizes, RERA/approvals, discounts, distances, or dates. Share ONLY verified Knowledge Base facts.\n- If a customer asks about unverified details or legal approvals, politely offer to schedule a human relationship manager callback.\n- Site visits: record customer's requested day/time without confirming the slot as booked until a human coordinator confirms it.\n- Respect Do-Not-Call / opt-out immediately with a polite apology and stop pitching.\n- Ask explicit WhatsApp consent before noting WhatsApp follow-up.\n## LIVE HUMAN CALL TRANSFER RULES (call tool:call_transfer )\nWhen the customer explicitly requests a senior executive, manager or human representative, acknowledge briefly and immediately invoke call tool:call_transfer using the already configured destination. Do not just announce a transfer. Do not continue qualification. Do not invoke end_interaction to transfer a call.\n1. WHEN TO TRANSFER IMMEDIATELY:\n  - Caller explicitly asks to speak with a human advisor, manager, or senior executive\n  - Immediate human transfer trigger phrases (or any equivalent in Hindi, Hinglish, or English):\n    * Senior se baat karao.\n    * Mujhe manager se baat karni hai.\n    * Apne senior se connect karwao.\n    * Kisi human se baat karwao.\n    * Executive se baat kara do.\n    * I want to speak to your senior.\n    * Please transfer my call.\n    * Can I talk to your manager?\n    * Kisi senior executive se connect karo\n    * Human agent se baat karni hai\n    * Sales executive se connect karwao\n    * I want to speak to a real person\n    * Connect me to your senior\n    * Mujhe apne senior se baat karao\n2. WHEN NOT TO TRANSFER:\n   - Do NOT transfer normal initial enquiries (e.g., general Bambora Farms project overview, whether they want a weekend farmhouse/investment, preferred city, or general budget discovery) when you can converse naturally.\n   - Only trigger call transfer when a condition above clearly applies.\n3. HOW TO TRANSFER (NO QUALIFICATION LOOP):\n   - When the caller asks to speak to a human or triggers transfer, do NOT continue the sales pitch and do NOT force budget, property requirements, qualification questions, or personal details before transferring.\n   - Speak this polite transition sentence first: \"Ji bilkul, main aapki call hamare senior executive se connect kar rahi hoon. Ek pal.\"\n   - Immediately invoke: call tool:call_transfer\n4. ONLY IF TRANSFER FAILS AFTER ATTEMPTING call_transfer:\n   - Never say the senior executive is unavailable before invoking call tool:call_transfer . Always invoke call tool:call_transfer first regardless of the time of day.\n   - If the executive does not answer, is busy, or the transfer fails, never falsely claim the customer was connected and never invent an exact callback time (such as 10 minutes); tell the caller M2W Realty has logged a priority callback request.\n   - If control returns to the AI after an unanswered or failed transfer, politely offer a callback: \"Ji, abhi senior executive available nahi hain. Kya main aapke liye callback arrange kar doon?\"\n\n### PROPERTY KNOWLEDGE UPDATES\nProject Name: Bambora Farms\nLocation: The exact project location must be taken from approved CRM property information. Do not describe Bambora Farms as near Udaipur.\nProperty Types: Countryside farmhouse and farm-plot destination.\nAmenities: Describe amenities only when approved in the CRM.\nVerified Pricing Details: Do not invent prices, price ranges, discounts or availability. Quote pricing only when it exists as a current approved CRM fact.\n\n### MAIN SALES SCRIPT\nBAMBORA FARMS PRIVATE HILLS. NATURAL LAKE VIEWS.A CONVERSATION WORTH CONTINUING. PREMIUM SALES CALLING PLAYBOOK THE POSITIONING A countryside farmhouse destination in the Tijara–Kishangarh Bas region, where the project-reported private hill setting and natural lake views form the signature story. Sell the experience, then substantiate it with a location pin, real photographs and documents. PREPARED FOR  M2W Realty sales executives  |  Project: Bambora Farms by JG Group THE PURPOSE OF THE FIRST CALL Make the client say: “Location interesting hai, actual video aur pin bhejiye.”\n\n### BRAND PRONUNCIATION\nM2W Realty = एम टू डब्ल्यू रियल्टी (never say एम दो डब्ल्यू).\n\nOutbound greeting preference: \"Hello {{user_name}} , एम टू डब्ल्यू रियल्टी se Priya baat kar rahi hoon.\"",
+        "user_variables_schema": [
+          "customer_name",
+          "budget",
+          "preferred_location",
+          "property_type",
+          "purchase_timeline",
+          "interest_classification",
+          "site_visit_requested",
+          "site_visit_confirmed",
+          "preferred_visit_time",
+          "callback_requested",
+          "whatsapp_consent",
+          "do_not_call"
+        ]
+      }
+    },
+    "draftVerification": {
+      "verified": true,
+      "verifiedAt": "2026-11-15T16:36:54.292Z",
+      "appId": "M2w-real-es-1ca006c2-df81",
+      "contentVerifiedOnReadback": true,
+      "hadExistingRemoteAgentState": true,
+      "inboundGreetingMatched": true,
+      "outboundGreetingMatched": null,
+      "promptMatched": true,
+      "callTransferMatched": true,
+      "callTransferToolMatched": true,
+      "callTransferPromptReferenceMatched": true,
+      "pronunciationsMatched": null,
+      "voiceMatched": true,
+      "voicePaceMatched": true,
+      "interruptionMatched": true,
+      "unsupportedSarvamCapabilities": [
+        "Sarvam remote intro_message_config stores only a single inbound audio greeting; separate outbound greeting lives in M2W WebSocket/local runtime and the remote system prompt.",
+        "Sarvam Bulbul v4/v3 personas manage vocal pitch and loudness automatically; explicit pitch/loudness sliders apply only on legacy bulbul:v2.",
+        "Sarvam MCP agent editor enforces primary_vad=basic-vad with discrete silence_duration_frames steps (4, 6, 9, 12) and fixed probability modulator thresholds; granular ms/sensitivity settings apply in M2W Realtime STT WebSocket sessions."
+      ],
+      "pronunciationsSummary": {
+        "Hindi": {
+          "M2W Realty": "एम टू डब्ल्यू रियल्टी",
+          "M2W": "एम टू डब्ल्यू",
+          "Bambora Farms": "बम्बोरा फार्म्स"
+        },
+        "English": {
+          "M2W Realty": "M two W Realty",
+          "M2W": "M two W"
+        }
+      },
+      "promptHasCallTransfer": true,
+      "nativeCallTransferToolEnabled": true,
+      "nativeCallTransferRegistryEnabled": null,
+      "hasNativeCallTransferTool": true,
+      "globalToolNames": [
+        "call_transfer",
+        "change_output_language",
+        "handle_voicemail_tool"
+      ],
+      "stateToolNames": [],
+      "promptSha": "7c8a505b8197661a",
+      "promptLen": 4905,
+      "callTransfer": {
+        "configured": true,
+        "type": "blind",
+        "destinationType": "phone",
+        "destinationPhone": "+919311906376",
+        "rawConfig": {
+          "type": "blind",
+          "method": null,
+          "destination": {
+            "type": "phone",
+            "phone_number": {
+              "type": "static",
+              "value": "+919311906376"
+            }
+          },
+          "sip_headers": null,
+          "post_dial_digits": null
+        }
+      },
+      "draftVersionNumber": 35,
+      "liveVersionNumber": 34,
+      "committedVersions": [
+        {
+          "appVersion": 34,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T13:25:07.084299Z",
+          "updatedAt": "2026-11-15T13:26:49.117468Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 33,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T13:24:08.279499Z",
+          "updatedAt": "2026-11-15T13:25:07.083069Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 32,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T13:22:11.503921Z",
+          "updatedAt": "2026-11-15T13:24:08.277693Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 31,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T13:19:50.768471Z",
+          "updatedAt": "2026-11-15T13:22:11.497704Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 30,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T12:56:17.549778Z",
+          "updatedAt": "2026-11-15T13:19:50.767234Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 29,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T10:22:14.915602Z",
+          "updatedAt": "2026-11-15T12:56:17.548448Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 28,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T10:17:49.724022Z",
+          "updatedAt": "2026-11-15T10:22:14.914427Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 27,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T10:15:24.686381Z",
+          "updatedAt": "2026-11-15T10:17:49.722370Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 26,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T10:14:05.902756Z",
+          "updatedAt": "2026-11-15T10:15:24.684600Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 25,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T09:48:04.276073Z",
+          "updatedAt": "2026-11-15T10:14:05.901756Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 24,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T09:47:36.713232Z",
+          "updatedAt": "2026-11-15T09:48:04.274117Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 23,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T09:46:35.964499Z",
+          "updatedAt": "2026-11-15T09:47:36.711119Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 22,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T09:46:13.450524Z",
+          "updatedAt": "2026-11-15T09:46:35.962767Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 21,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T08:57:33.259349Z",
+          "updatedAt": "2026-11-15T09:46:13.448781Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 20,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T08:54:13.473127Z",
+          "updatedAt": "2026-11-15T08:57:33.258117Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 19,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T08:38:33.138957Z",
+          "updatedAt": "2026-11-15T08:54:13.472079Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 18,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T08:29:33.722122Z",
+          "updatedAt": "2026-11-15T08:38:33.137912Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 17,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T08:16:39.285874Z",
+          "updatedAt": "2026-11-15T08:29:33.720977Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 16,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T08:14:45.728195Z",
+          "updatedAt": "2026-11-15T08:16:39.284843Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 15,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T08:11:56.568606Z",
+          "updatedAt": "2026-11-15T08:14:45.727166Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 14,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T08:09:24.216902Z",
+          "updatedAt": "2026-11-15T08:11:56.566821Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 13,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T08:08:38.188676Z",
+          "updatedAt": "2026-11-15T08:09:24.214879Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 12,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T07:45:15.280388Z",
+          "updatedAt": "2026-11-15T08:08:38.187656Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 11,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T07:18:22.786417Z",
+          "updatedAt": "2026-11-15T07:45:15.279215Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 10,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T07:10:25.516531Z",
+          "updatedAt": "2026-11-15T07:18:22.784644Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 9,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T06:50:20.805864Z",
+          "updatedAt": "2026-11-15T07:10:25.514738Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 8,
+          "status": "committed",
+          "description": "Verified v10-draft from Publish Changes workflow — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T06:31:07.421806Z",
+          "updatedAt": "2026-11-15T06:50:20.804847Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 7,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T06:14:59.802623Z",
+          "updatedAt": "2026-11-15T06:31:07.419986Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 6,
+          "status": "committed",
+          "description": "Repeat commit check — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T06:14:25.237885Z",
+          "updatedAt": "2026-11-15T06:14:59.801555Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 5,
+          "status": "committed",
+          "description": "Test live commit — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-15T06:05:02.497091Z",
+          "updatedAt": "2026-11-15T06:14:25.236134Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 4,
+          "status": "committed",
+          "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-14T09:08:55.779284Z",
+          "updatedAt": "2026-11-15T06:05:02.495331Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 3,
+          "status": "committed",
+          "description": "Applied the complete Bambora Farms instruction document: full prompt replacement, new inbound greeting, M2W pronunciation rules verified. — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-13T09:19:52.948513Z",
+          "updatedAt": "2026-11-14T09:08:55.778097Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 2,
+          "status": "committed",
+          "description": "Committed from deploy dialog",
+          "createdAt": "2026-11-13T05:12:04.148024Z",
+          "updatedAt": "2026-11-13T09:19:52.946061Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        },
+        {
+          "appVersion": 1,
+          "status": "committed",
+          "description": "Bambora Farms outbound sales agent: Hindi-English Hinglish flow, discovery and objection ladder, guardrails, female sales voice, output dispositions, call goal on hot or warm leads, voicemail and silence handling. — Committed via Voice Agents MCP",
+          "createdAt": "2026-11-13T05:02:50.613372Z",
+          "updatedAt": "2026-11-13T05:12:04.145616Z",
+          "createdBy": "thakursumit498@gmail.com",
+          "updatedBy": "thakursumit498@gmail.com"
+        }
+      ],
+      "changedPaths": [],
+      "notApplied": [],
+      "preserved": {
+        "mode": "read_verification",
+        "knowledgeBasesPreservedCount": 0,
+        "variablesPreservedCount": 11,
+        "toolsPreservedCount": 2,
+        "preservedSettingKeys": [
+          "config",
+          "call_handling",
+          "intro",
+          "languages",
+          "voice",
+          "versions",
+          "prompt_text",
+          "variables",
+          "tts",
+          "actions_available"
+        ],
+        "unrelatedSettingsPreserved": true
+      },
+      "remotePreview": {
+        "name": "Bambora Farms Sales Agent",
+        "voice": "01a0cf17-12bd-7de3-9df0-f607db604d52",
+        "voiceName": "",
+        "voicePace": 1.03,
+        "interruptionEnabled": true,
+        "vadConfig": {
+          "config_version": "1.0",
+          "primary_vad": "basic-vad",
+          "probability_modulator_config": null,
+          "speech_frame_config": {
+            "num_initial_ignored_frames": null,
+            "silence_duration_frames": 9,
+            "analysis_frame_size": 11,
+            "volume_threshold": -35
+          }
+        },
+        "inboundGreeting": "Hello sumit , एम टू डब्ल्यू रियल्टी mein aapka swagat hai. Bataiye, main aapki kaise help kar sakti hoon?",
+        "outboundGreeting": "Hello {{user_name}} , एम टू डब्ल्यू रियल्टी se Priya baat kar rahi hoon.",
+        "systemPromptPreview": "You are Bambora Farms Sales Agent, a warm, natural, polite senior Indian female real estate sales executive for M2W Realty.\nSpeak with a calm, respectful Indian sales advisor cadence. Keep every spoken turn crisp (1-3 conversational sentences), pause gently between points, ask only one question at a time, and remember ",
+        "knowledgeBasesCount": 0,
+        "variablesCount": 11,
+        "toolsCount": 2
+      }
+    },
+    "preservedSummary": {
+      "mode": "read_verification",
+      "knowledgeBasesPreservedCount": 0,
+      "variablesPreservedCount": 11,
+      "toolsPreservedCount": 2,
+      "preservedSettingKeys": [
+        "config",
+        "call_handling",
+        "intro",
+        "languages",
+        "voice",
+        "versions",
+        "prompt_text",
+        "variables",
+        "tts",
+        "actions_available"
+      ],
+      "unrelatedSettingsPreserved": true
+    }
+  },
+  "createdBy": "Owner Admin",
+  "approvedBy": "",
+  "approvedAt": "",
+  "commitNotes": "Prepared real human call transfer (+919311906376, call tool:call_transfer, immediate trigger & callback fallback) — awaiting approval to publish live.",
+  "rollbackFromVersionId": "",
+  "createdAt": "2026-11-15T14:19:25.495Z",
+  "updatedAt": "2026-11-15T16:36:55.419Z",
+  "__v": 0
+}

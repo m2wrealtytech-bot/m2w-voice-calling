@@ -1,0 +1,36 @@
+{
+  "name": "M2W Realty - Bambora Inbound AI",
+  "deployment_id": "M2W-Realty--9492d89e-2e05",
+  "status": "active",
+  "description": null,
+  "app_id": "M2w-real-es-1ca006c2-df81",
+  "app_version": 34,
+  "connection_configs": [
+    {
+      "connection_id": "a7971842-48-58f2c77f-db32",
+      "phone_numbers": [
+        "+917965860856"
+      ]
+    }
+  ],
+  "channel_direction": "inbound_outbound",
+  "inbound_config": {
+    "start_time": "00:00:00",
+    "end_time": "23:59:00",
+    "allowed_days": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+    ],
+    "timezone": "Asia/Kolkata"
+  },
+  "webhook_config": null,
+  "created_by": "thakursumit498@gmail.com",
+  "created_at": "2026-11-13T09:20:47.510591Z",
+  "updated_by": "api-key:sk_samvaad_ga5wv3cd",
+  "updated_at": "2026-11-15T13:27:04.107757Z"
+}

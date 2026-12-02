@@ -1,0 +1,347 @@
+{
+  "ok": true,
+  "committed": true,
+  "verifiedOnSarvam": true,
+  "committedAppVersion": 35,
+  "committedVersions": [
+    {
+      "appVersion": 35,
+      "status": "committed",
+      "description": "Approved by administrator in conversation: native senior call transfer fix; preserve existing destination and full sales script. — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T13:26:49.118572Z",
+      "updatedAt": "2026-11-15T16:44:21.993133Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 34,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T13:25:07.084299Z",
+      "updatedAt": "2026-11-15T13:26:49.117468Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 33,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T13:24:08.279499Z",
+      "updatedAt": "2026-11-15T13:25:07.083069Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 32,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T13:22:11.503921Z",
+      "updatedAt": "2026-11-15T13:24:08.277693Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 31,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T13:19:50.768471Z",
+      "updatedAt": "2026-11-15T13:22:11.497704Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 30,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T12:56:17.549778Z",
+      "updatedAt": "2026-11-15T13:19:50.767234Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 29,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T10:22:14.915602Z",
+      "updatedAt": "2026-11-15T12:56:17.548448Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 28,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T10:17:49.724022Z",
+      "updatedAt": "2026-11-15T10:22:14.914427Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 27,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T10:15:24.686381Z",
+      "updatedAt": "2026-11-15T10:17:49.722370Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 26,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T10:14:05.902756Z",
+      "updatedAt": "2026-11-15T10:15:24.684600Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 25,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T09:48:04.276073Z",
+      "updatedAt": "2026-11-15T10:14:05.901756Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 24,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T09:47:36.713232Z",
+      "updatedAt": "2026-11-15T09:48:04.274117Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 23,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T09:46:35.964499Z",
+      "updatedAt": "2026-11-15T09:47:36.711119Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 22,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T09:46:13.450524Z",
+      "updatedAt": "2026-11-15T09:46:35.962767Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 21,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T08:57:33.259349Z",
+      "updatedAt": "2026-11-15T09:46:13.448781Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 20,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T08:54:13.473127Z",
+      "updatedAt": "2026-11-15T08:57:33.258117Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 19,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T08:38:33.138957Z",
+      "updatedAt": "2026-11-15T08:54:13.472079Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 18,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T08:29:33.722122Z",
+      "updatedAt": "2026-11-15T08:38:33.137912Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 17,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T08:16:39.285874Z",
+      "updatedAt": "2026-11-15T08:29:33.720977Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 16,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T08:14:45.728195Z",
+      "updatedAt": "2026-11-15T08:16:39.284843Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 15,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T08:11:56.568606Z",
+      "updatedAt": "2026-11-15T08:14:45.727166Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 14,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T08:09:24.216902Z",
+      "updatedAt": "2026-11-15T08:11:56.566821Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 13,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T08:08:38.188676Z",
+      "updatedAt": "2026-11-15T08:09:24.214879Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 12,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T07:45:15.280388Z",
+      "updatedAt": "2026-11-15T08:08:38.187656Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 11,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T07:18:22.786417Z",
+      "updatedAt": "2026-11-15T07:45:15.279215Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 10,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T07:10:25.516531Z",
+      "updatedAt": "2026-11-15T07:18:22.784644Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 9,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T06:50:20.805864Z",
+      "updatedAt": "2026-11-15T07:10:25.514738Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 8,
+      "status": "committed",
+      "description": "Verified v10-draft from Publish Changes workflow — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T06:31:07.421806Z",
+      "updatedAt": "2026-11-15T06:50:20.804847Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 7,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T06:14:59.802623Z",
+      "updatedAt": "2026-11-15T06:31:07.419986Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 6,
+      "status": "committed",
+      "description": "Repeat commit check — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T06:14:25.237885Z",
+      "updatedAt": "2026-11-15T06:14:59.801555Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 5,
+      "status": "committed",
+      "description": "Test live commit — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-15T06:05:02.497091Z",
+      "updatedAt": "2026-11-15T06:14:25.236134Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 4,
+      "status": "committed",
+      "description": "Published from M2W Realty AI Assistant page — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-14T09:08:55.779284Z",
+      "updatedAt": "2026-11-15T06:05:02.495331Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 3,
+      "status": "committed",
+      "description": "Applied the complete Bambora Farms instruction document: full prompt replacement, new inbound greeting, M2W pronunciation rules verified. — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-13T09:19:52.948513Z",
+      "updatedAt": "2026-11-14T09:08:55.778097Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 2,
+      "status": "committed",
+      "description": "Committed from deploy dialog",
+      "createdAt": "2026-11-13T05:12:04.148024Z",
+      "updatedAt": "2026-11-13T09:19:52.946061Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    },
+    {
+      "appVersion": 1,
+      "status": "committed",
+      "description": "Bambora Farms outbound sales agent: Hindi-English Hinglish flow, discovery and objection ladder, guardrails, female sales voice, output dispositions, call goal on hot or warm leads, voicemail and silence handling. — Committed via Voice Agents MCP",
+      "createdAt": "2026-11-13T05:02:50.613372Z",
+      "updatedAt": "2026-11-13T05:12:04.145616Z",
+      "createdBy": "thakursumit498@gmail.com",
+      "updatedBy": "thakursumit498@gmail.com"
+    }
+  ],
+  "draftVersionNumber": 36,
+  "committedAt": "2026-11-15T16:44:22.327Z",
+  "result": {
+    "app_id": "M2w-real-es-1ca006c2-df81",
+    "app_name": "Bambora Farms Sales Agent",
+    "app_version": 36,
+    "app_version_description": null,
+    "status": "draft",
+    "channel_type": "v2v",
+    "channel_provider": "default",
+    "is_deployed": null,
+    "is_single_prompt_mode": true,
+    "config_version": "1.0",
+    "created_by": "thakursumit498@gmail.com",
+    "updated_by": "thakursumit498@gmail.com",
+    "created_at": "2026-11-15T16:44:21.996009Z",
+    "updated_at": "2026-11-15T16:44:21.996013Z",
+    "org_id": "019f7b9e-a1fc-7890-bb24-6e325f4482cb",
+    "workspace_id": "019f7b9e-a215-7483-87dd-c6f479206669",
+    "id": "M2w-real-es-1ca006c2-df81",
+    "changed": [
+      "version"
+    ]
+  }
+}

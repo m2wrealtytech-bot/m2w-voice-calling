@@ -1,0 +1,75 @@
+{
+  "name": "M2W Realty | Workflow C — Site Visit Request Verification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "m2w-realty-site-visit",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "none"
+      },
+      "id": "wf-c-webhook-01",
+      "name": "Site Visit Request Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-600, 200],
+      "webhookId": "m2w-realty-site-visit"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $input.first().json;\nconst headers = raw.headers && typeof raw.headers === 'object' ? raw.headers : {};\nconst payload = raw.body && typeof raw.body === 'object' ? raw.body : raw;\nif (!payload || typeof payload !== 'object' || Array.isArray(payload)) {\n  throw new Error('Invalid site-visit webhook payload: expected JSON object');\n}\nconst signatureHeader = String(headers['x-m2w-signature'] || headers['X-M2W-Signature'] || '');\nconst eventHeader = String(headers['x-m2w-event'] || headers['X-M2W-Event'] || payload.event_type || 'appointment.site_visit_requested');\nconst leadName = String(payload.leadName || payload.customer_name || 'Prospect').slice(0, 120);\nconst requestedTime = String(payload.requestedTime || payload.preferred_visit_time || 'To be coordinated').slice(0, 200);\nreturn [{\n  json: {\n    ok: true,\n    workflow: 'workflow_c_site_visit',\n    event_type: eventHeader,\n    authenticatedSignaturePresent: signatureHeader.startsWith('sha256='),\n    call_id: String(payload.call_id || `m2w-c-${Date.now()}`).slice(0, 120),\n    project: String(payload.project || 'Bambora Farms').slice(0, 120),\n    leadName,\n    requestedTime,\n    site_visit_confirmed: false,\n    verificationStatus: 'pending_human_coordinator_confirmation',\n    coordinatorAlertMessage: `New Bambora Farms site visit request from ${leadName} (${requestedTime}). Exact gate coordinates & confirmed slot must be verified manually before customer dispatch.`,\n    processedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "wf-c-code-02",
+      "name": "Enforce Manual Visit Confirmation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-320, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "wf-c-respond-03",
+      "name": "Return Site Visit Status",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [-40, 200]
+    }
+  ],
+  "connections": {
+    "Site Visit Request Webhook": {
+      "main": [
+        [
+          {
+            "node": "Enforce Manual Visit Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enforce Manual Visit Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Return Site Visit Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": []
+}
+

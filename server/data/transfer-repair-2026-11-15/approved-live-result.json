@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "verified": true,
+  "verifiedLive": true,
+  "appVersion": 35,
+  "deploymentId": "M2W-Realty--9492d89e-2e05",
+  "status": "active",
+  "phoneNumbers": [
+    "+917965860856"
+  ],
+  "promptSha": "7c8a505b8197661a",
+  "committedAt": "2026-11-15T16:44:22.327Z",
+  "deployedAt": "2026-11-15T16:45:01.236031Z",
+  "verifiedAt": "2026-11-15T16:46:00.348Z",
+  "telephoneTestStatus": "pending_actual_inbound_call"
+}

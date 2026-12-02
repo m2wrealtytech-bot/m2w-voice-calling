@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "httpStatus": 200,
+  "sessionId": "",
+  "authStatus": "connected",
+  "result": {
+    "name": "M2W Realty - Bambora Inbound AI",
+    "deployment_id": "M2W-Realty--9492d89e-2e05",
+    "status": "active",
+    "description": null,
+    "app_id": "M2w-real-es-1ca006c2-df81",
+    "app_version": 35,
+    "connection_configs": [
+      {
+        "connection_id": "a7971842-48-58f2c77f-db32",
+        "phone_numbers": [
+          "+917965860856"
+        ]
+      }
+    ],
+    "channel_direction": "inbound_outbound",
+    "inbound_config": {
+      "start_time": "00:00:00",
+      "end_time": "23:59:00",
+      "allowed_days": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "timezone": "Asia/Kolkata"
+    },
+    "webhook_config": null,
+    "created_by": "thakursumit498@gmail.com",
+    "created_at": "2026-11-13T09:20:47.510591Z",
+    "updated_by": "thakursumit498@gmail.com",
+    "updated_at": "2026-11-15T16:45:01.236031Z",
+    "id": "M2W-Realty--9492d89e-2e05",
+    "changed": [
+      "status"
+    ]
+  },
+  "rawText": "{\"name\":\"M2W Realty - Bambora Inbound AI\",\"deployment_id\":\"M2W-Realty--9492d89e-2e05\",\"status\":\"active\",\"description\":null,\"app_id\":\"M2w-real-es-1ca006c2-df81\",\"app_version\":35,\"connection_configs\":[{\"connection_id\":\"a7971842-48-58f2c77f-db32\",\"phone_numbers\":[\"+917965860856\"]}],\"channel_direction\":\"inbound_outbound\",\"inbound_config\":{\"start_time\":\"00:00:00\",\"end_time\":\"23:59:00\",\"allowed_days\":[\"Monday\",\"Tuesday\",\"Wednesday\",\"Thursday\",\"Friday\",\"Saturday\",\"Sunday\"],\"timezone\":\"Asia/Kolkata\"},\"webhook_config\":null,\"created_by\":\"thakursumit498@gmail.com\",\"created_at\":\"2026-11-13T09:20:47.510591Z\",\"updated_by\":\"thakursumit498@gmail.com\",\"updated_at\":\"2026-11-15T16:45:01.236031Z\",\"id\":\"M2W-Realty--9492d89e-2e05\",\"changed\":[\"status\"]}"
+}

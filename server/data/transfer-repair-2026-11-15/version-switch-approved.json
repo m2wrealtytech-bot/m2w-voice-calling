@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "httpStatus": 200,
+  "sessionId": "",
+  "authStatus": "connected",
+  "result": {
+    "id": "M2W-Realty--9492d89e-2e05",
+    "changed": [
+      "app_version"
+    ],
+    "actions_available": [],
+    "details": {
+      "name": "M2W Realty - Bambora Inbound AI",
+      "deployment_id": "M2W-Realty--9492d89e-2e05",
+      "status": "paused",
+      "description": null,
+      "app_id": "M2w-real-es-1ca006c2-df81",
+      "app_version": 35,
+      "connection_configs": [
+        {
+          "connection_id": "a7971842-48-58f2c77f-db32",
+          "phone_numbers": [
+            "+917965860856"
+          ]
+        }
+      ],
+      "channel_direction": "inbound_outbound",
+      "inbound_config": {
+        "start_time": "00:00:00",
+        "end_time": "23:59:00",
+        "allowed_days": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ],
+        "timezone": "Asia/Kolkata"
+      },
+      "webhook_config": null,
+      "created_by": "thakursumit498@gmail.com",
+      "created_at": "2026-11-13T09:20:47.510591Z",
+      "updated_by": "thakursumit498@gmail.com",
+      "updated_at": "2026-11-15T16:45:00.877664Z"
+    }
+  },
+  "rawText": "{\n  \"id\": \"M2W-Realty--9492d89e-2e05\",\n  \"changed\": [\n    \"app_version\"\n  ],\n  \"actions_available\": [],\n  \"details\": {\n    \"name\": \"M2W Realty - Bambora Inbound AI\",\n    \"deployment_id\": \"M2W-Realty--9492d89e-2e05\",\n    \"status\": \"paused\",\n    \"description\": null,\n    \"app_id\": \"M2w-real-es-1ca006c2-df81\",\n    \"app_version\": 35,\n    \"connection_configs\": [\n      {\n        \"connection_id\": \"a7971842-48-58f2c77f-db32\",\n        \"phone_numbers\": [\n          \"+917965860856\"\n        ]\n      }\n    ],\n    \"channel_direction\": \"inbound_outbound\",\n    \"inbound_config\": {\n      \"start_time\": \"00:00:00\",\n      \"end_time\": \"23:59:00\",\n      \"allowed_days\": [\n        \"Monday\",\n        \"Tuesday\",\n        \"Wednesday\",\n        \"Thursday\",\n        \"Friday\",\n        \"Saturday\",\n        \"Sunday\"\n      ],\n      \"timezone\": \"Asia/Kolkata\"\n    },\n    \"webhook_config\": null,\n    \"created_by\": \"thakursumit498@gmail.com\",\n    \"created_at\": \"2026-11-13T09:20:47.510591Z\",\n    \"updated_by\": \"thakursumit498@gmail.com\",\n    \"updated_at\": \"2026-11-15T16:45:00.877664Z\"\n  }\n}"
+}
