@@ -7,7 +7,7 @@
         "path": "m2w-realty-campaign-analytics",
         "responseMode": "responseNode",
         "options": {},
-        "authentication": "none"
+        "authentication": "headerAuth"
       },
       "id": "wf-d-webhook-01",
       "name": "Campaign Outcome Webhook",

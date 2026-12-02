@@ -7,7 +7,7 @@
         "path": "m2w-realty-site-visit",
         "responseMode": "responseNode",
         "options": {},
-        "authentication": "none"
+        "authentication": "headerAuth"
       },
       "id": "wf-c-webhook-01",
       "name": "Site Visit Request Webhook",

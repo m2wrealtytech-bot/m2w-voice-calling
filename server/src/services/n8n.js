@@ -229,6 +229,9 @@ export async function dispatchN8nWebhook({ config, url, eventType, payload, fetc
   };
   if (config?.n8nWebhookSecret) {
     headers['X-M2W-Signature'] = signWebhookPayload(rawBody, config.n8nWebhookSecret);
+    // Static Header Auth protects the public n8n webhook; the signature remains
+    // available for payload integrity checks in downstream workflow nodes.
+    headers['X-M2W-Webhook-Token'] = config.n8nWebhookSecret;
   }
 
   try {
@@ -630,7 +633,7 @@ export async function listN8nExecutions({ config, limit = 25, fetchFn = globalTh
   };
 }
 
-export async function provisionMissingN8nWorkflows({ config, activate = true, fetchFn = globalThis.fetch } = {}) {
+export async function provisionMissingN8nWorkflows({ config, activate = false, fetchFn = globalThis.fetch } = {}) {
   const existingRes = await listN8nWorkflows({ config, fetchFn });
   if (!existingRes.ok) {
     return {

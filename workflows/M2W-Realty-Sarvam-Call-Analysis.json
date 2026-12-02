@@ -7,7 +7,7 @@
         "path": "m2w-realty-call-ended",
         "responseMode": "responseNode",
         "options": {},
-        "authentication": "none"
+        "authentication": "headerAuth"
       },
       "id": "34d3e581-7aee-404f-8b5a-069cd3b53aa7",
       "name": "Call Completed Webhook",

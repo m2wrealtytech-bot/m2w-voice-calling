@@ -29,7 +29,7 @@ Start loopback-only n8n alongside the app (`infra/compose.yml` or root `docker-c
 npm run n8n:up
 ```
 
-Open `http://127.0.0.1:5678`, import each JSON file in `workflows/` via **Import from File**, add a Header Auth credential on Workflow A (`api-subscription-key` = your Sarvam Model API key), save, and toggle **Active** for each workflow.
+Open `http://127.0.0.1:5678` and import each JSON file in `workflows/` via **Import from File**. Before activating a workflow, create a shared **Header Auth** credential (`X-M2W-Webhook-Token`) and assign it to that workflow's Webhook node. Set its value to the same `N8N_WEBHOOK_SECRET` used by the CRM. Workflow A also needs a separate Sarvam Header Auth credential (`api-subscription-key` = your Sarvam Model API key). Keep workflows inactive until their credentials and behavior have been reviewed.
 
 ---
 
@@ -42,16 +42,19 @@ N8N_FOLLOWUP_WEBHOOK_URL=http://127.0.0.1:5678/webhook/m2w-realty-lead-followup
 N8N_SITE_VISIT_WEBHOOK_URL=http://127.0.0.1:5678/webhook/m2w-realty-site-visit
 N8N_CAMPAIGN_WEBHOOK_URL=http://127.0.0.1:5678/webhook/m2w-realty-campaign-analytics
 N8N_WEBHOOK_SECRET=your_random_hex_secret
+N8N_API_URL=http://127.0.0.1:5678
+N8N_API_KEY=your_n8n_api_key
 ```
 
 When `N8N_WEBHOOK_SECRET` is configured:
-- Outbound dispatches from Node include `x-m2w-signature` (`HMAC-SHA256` over JSON body).
+- Outbound dispatches from Node include `x-m2w-webhook-token` (for the Webhook node's Header Auth) and `x-m2w-signature` (`HMAC-SHA256` over JSON body).
 - Inbound callbacks to `POST /api/webhooks/n8n/callback` require a valid `x-m2w-signature` header and deduplicate CRM updates idempotently by `call_id`.
 
 ---
 
 ## Safety Rules
 
-- Do **not** bind n8n port `5678` to `0.0.0.0` in production; keep it loopback-only (`127.0.0.1:5678`) behind SSH tunneling or authenticated reverse proxy.
+- For a public Railway domain, protect the editor with the n8n owner account and protect every production Webhook node with Header Auth. Do not activate an unauthenticated public webhook.
 - Never place live audio streams or Sarvam WebSockets inside n8n nodes.
 - Never allow an automated workflow to flip `site_visit_confirmed` to `true` or infer WhatsApp consent.
+- Workflow A sends completed call transcripts and caller metadata to Sarvam for analysis; review and authorize that data flow before activation.

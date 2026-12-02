@@ -1201,7 +1201,7 @@ export function createIntegrationsRouter({ config, store, queueManager }) {
   });
 
   router.post('/n8n/sync-workflows', auth, adminOnly, async (req, res) => {
-    const activate = req.body?.activate !== false;
+    const activate = req.body?.activate === true;
     const syncRes = await provisionMissingN8nWorkflows({ config, activate });
     if (!syncRes.ok && !syncRes.apiConfigured) {
       return res.status(400).json(syncRes);

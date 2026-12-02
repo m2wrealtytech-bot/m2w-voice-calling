@@ -7,7 +7,7 @@
         "path": "m2w-realty-lead-followup",
         "responseMode": "responseNode",
         "options": {},
-        "authentication": "none"
+        "authentication": "headerAuth"
       },
       "id": "wf-b-webhook-01",
       "name": "Lead Followup Webhook",
