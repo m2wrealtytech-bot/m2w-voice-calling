@@ -1229,10 +1229,10 @@ export function buildSarvamAuthoringBundle({ agent, versionDoc, knowledgeItems =
     (agentTransfer?.enabled && agentTransfer?.executivePhone)
   );
   const rawTransferSource =
-    (versionTransfer?.enabled && versionTransfer?.executivePhone)
-      ? versionTransfer
-      : (agentTransfer?.enabled && agentTransfer?.executivePhone)
-        ? agentTransfer
+    (agentTransfer?.enabled && agentTransfer?.executivePhone)
+      ? { ...(versionTransfer || {}), ...agentTransfer }
+      : (versionTransfer?.enabled && versionTransfer?.executivePhone)
+        ? versionTransfer
         : remoteForwardingActive
           ? {
             ...(agentTransfer || {}),
@@ -1584,11 +1584,14 @@ export async function saveLocalDraftVersion({ store, config, agentId, input, cre
   const incomingTransfer = input.editedConfig?.humanTransferConfig;
   const baseTransfer = baseEdited.humanTransferConfig;
   const agentTransfer = agent?.humanTransferConfig;
+  // The agent-level Human Call Transfer settings (saved through the dedicated transfer panel) are the single
+  // source of truth for the forwarding destination. A stale snapshot carried by the selected/live version in the
+  // editor must never overwrite them, otherwise a newly saved number silently reverts when the script is published.
   const preferredTransferSource =
-    (incomingTransfer?.enabled && incomingTransfer?.executivePhone)
-      ? incomingTransfer
-      : (agentTransfer?.enabled && agentTransfer?.executivePhone && (!incomingTransfer || !incomingTransfer.executivePhone))
-        ? agentTransfer
+    (agentTransfer?.enabled && agentTransfer?.executivePhone)
+      ? { ...(incomingTransfer || baseTransfer || {}), ...agentTransfer }
+      : (incomingTransfer?.enabled && incomingTransfer?.executivePhone)
+        ? incomingTransfer
         : (incomingTransfer || baseTransfer || agentTransfer || {});
   mergedEdited.humanTransferConfig = normalizeHumanTransferConfig(
     preferredTransferSource,

@@ -898,7 +898,7 @@ export async function createDataStore(config, options = {}) {
     callEvents: 250,
     activities: 250,
     scriptAudits: 250,
-    scriptVersions: 10
+    scriptVersions: 40
   };
 
   const listFromLocalState = (key, filter = {}, sortField = 'createdAt') => {
@@ -2427,6 +2427,11 @@ export async function createDataStore(config, options = {}) {
     // Agent Script Versions (v2 live baseline, v3+ drafts, Sarvam sync/commit/deploy/rollback)
     async listScriptVersions(agentId) {
       const q = agentId ? { agentId } : {};
+      const items = await scriptVersionsCol.list(q, 'versionNumber');
+      return items.sort((a, b) => (Number(b.versionNumber) || 0) - (Number(a.versionNumber) || 0));
+    },
+    async listLiveScriptVersions(agentId) {
+      const q = { lifecycleStatus: 'live', ...(agentId ? { agentId } : {}) };
       const items = await scriptVersionsCol.list(q, 'versionNumber');
       return items.sort((a, b) => (Number(b.versionNumber) || 0) - (Number(a.versionNumber) || 0));
     },

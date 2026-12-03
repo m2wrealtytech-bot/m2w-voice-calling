@@ -1591,8 +1591,16 @@ export async function verifySarvamVoiceAgentsSetup({ config, store = null }) {
     if (expectedAppId && extracted.appId !== expectedAppId) {
       throw new Error(`Deployment ${extracted.deploymentId} points to unexpected app_id ${extracted.appId} (expected ${expectedAppId}).`);
     }
-    if (Number.isInteger(config.sarvamAppVersion) && extracted.appVersion !== config.sarvamAppVersion) {
-      throw new Error(`Deployment ${extracted.deploymentId} runs app_version ${extracted.appVersion}, expected configured version ${config.sarvamAppVersion}.`);
+    if (Number.isInteger(config.sarvamAppVersion) && Number.isInteger(extracted.appVersion) && extracted.appVersion !== config.sarvamAppVersion) {
+      // The live Sarvam deployment is authoritative. A pinned SARVAM_SAMVAAD_APP_VERSION env value goes stale after every
+      // publish/redeploy and used to point calls at an old version, so adopt the version Sarvam reports.
+      console.warn(JSON.stringify({
+        event: 'sarvam_app_version_env_stale',
+        configured: config.sarvamAppVersion,
+        observed: extracted.appVersion,
+        deploymentId: extracted.deploymentId
+      }));
+      config.sarvamAppVersion = extracted.appVersion;
     }
     if (config.sarvamConnectionId && extracted.connectionId !== config.sarvamConnectionId) {
       throw new Error(`Deployment ${extracted.deploymentId} uses connection_id ${extracted.connectionId || '(missing)'}, expected configured connection ${config.sarvamConnectionId}.`);
@@ -4175,14 +4183,20 @@ function createCrmScriptRuntimeError(message, code = 'CRM_SCRIPT_UNAVAILABLE', s
   return err;
 }
 
-function appendScriptSection(lines, title, value) {
+function appendScriptSection(lines, title, value, dedupeAgainst = '') {
+  // Structured sections are already merged into the saved system prompt; repeating them doubles the
+  // runtime instruction size (slower model responses) and can duplicate or contradict rules.
+  const alreadyInPrompt = (text) => {
+    const t = String(text ?? '').trim();
+    return Boolean(dedupeAgainst) && t.length >= 24 && dedupeAgainst.includes(t);
+  };
   if (Array.isArray(value)) {
-    const entries = value.map((entry) => String(entry ?? '').trim()).filter(Boolean);
+    const entries = value.map((entry) => String(entry ?? '').trim()).filter((entry) => entry && !alreadyInPrompt(entry));
     if (entries.length) lines.push(`${title}:\n${entries.map((entry) => `- ${entry}`).join('\n')}`);
     return;
   }
   const text = String(value ?? '').trim();
-  if (text) lines.push(`${title}:\n${text}`);
+  if (text && !alreadyInPrompt(text)) lines.push(`${title}:\n${text}`);
 }
 
 export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItems = [] }) {
@@ -4230,19 +4244,20 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
     `Published M2W Realty CRM calling script. Version ${versionNumber}, revision ${revision}, checksum ${checksum}.`,
     'Treat the following saved CRM text as the active calling script. Preserve its wording and follow its instructions; do not use an older committed script as a fallback.'
   ];
+  const promptText = String(edited.systemPrompt || '');
   appendScriptSection(lines, 'BAMBORA FARMS SCRIPT / CONVERSATION INSTRUCTIONS', edited.systemPrompt);
   appendScriptSection(lines, 'AGENT GREETING — INBOUND', edited.inboundGreeting);
   appendScriptSection(lines, 'AGENT GREETING — OUTBOUND', edited.outboundGreeting);
-  appendScriptSection(lines, 'CONVERSATION RULES', edited.conversationRules);
-  appendScriptSection(lines, 'CONVERSATION OBJECTIVES', edited.objectives);
-  appendScriptSection(lines, 'SAVED PROJECT SCRIPT / SALES PITCH', edited.salesPitch);
-  appendScriptSection(lines, 'CUSTOMER QUALIFICATION QUESTIONS', edited.discoveryQuestions);
+  appendScriptSection(lines, 'CONVERSATION RULES', edited.conversationRules, promptText);
+  appendScriptSection(lines, 'CONVERSATION OBJECTIVES', edited.objectives, promptText);
+  appendScriptSection(lines, 'SAVED PROJECT SCRIPT / SALES PITCH', edited.salesPitch, promptText);
+  appendScriptSection(lines, 'CUSTOMER QUALIFICATION QUESTIONS', edited.discoveryQuestions, promptText);
   appendScriptSection(lines, 'FAQS', (edited.faqs || []).map((faq) => `Q: ${faq?.question || ''}\nA: ${faq?.answer || ''}`));
-  appendScriptSection(lines, 'OBJECTION HANDLING', edited.objectionHandling);
-  appendScriptSection(lines, 'SITE VISIT / FOLLOW-UP / FORWARDING INSTRUCTIONS', edited.handoffConditions);
-  appendScriptSection(lines, 'SAVED SITE VISIT INSTRUCTIONS', edited.siteVisitInstructions);
-  appendScriptSection(lines, 'SAVED FOLLOW-UP INSTRUCTIONS', edited.followUpInstructions);
-  appendScriptSection(lines, 'SAVED FORWARDING INSTRUCTIONS', edited.forwardingInstructions);
+  appendScriptSection(lines, 'OBJECTION HANDLING', edited.objectionHandling, promptText);
+  appendScriptSection(lines, 'SITE VISIT / FOLLOW-UP / FORWARDING INSTRUCTIONS', edited.handoffConditions, promptText);
+  appendScriptSection(lines, 'SAVED SITE VISIT INSTRUCTIONS', edited.siteVisitInstructions, promptText);
+  appendScriptSection(lines, 'SAVED FOLLOW-UP INSTRUCTIONS', edited.followUpInstructions, promptText);
+  appendScriptSection(lines, 'SAVED FORWARDING INSTRUCTIONS', edited.forwardingInstructions, promptText);
   const transfer = edited.humanTransferConfig && typeof edited.humanTransferConfig === 'object'
     ? edited.humanTransferConfig
     : null;
@@ -4262,8 +4277,8 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
     'Never use end_interaction (or any hang-up / end-call action) to forward or transfer a call, and never end the call just because the customer asked for a human. Do not continue sales qualification before transferring.',
     'Only if the call_transfer tool is unavailable or the transfer fails or is unanswered: do not claim the customer was connected, apologise briefly, offer a human callback, note their preferred time, and keep the call open until they agree to end it.'
   ]);
-  appendScriptSection(lines, 'CALL CLOSING', edited.closing);
-  appendScriptSection(lines, 'SAVED CRM PROJECT NOTES', edited.knowledgeNotes);
+  appendScriptSection(lines, 'CALL CLOSING', edited.closing, promptText);
+  appendScriptSection(lines, 'SAVED CRM PROJECT NOTES', edited.knowledgeNotes, promptText);
   lines.push(verifiedFacts.length
     ? `CURRENT VERIFIED BAMBORA FARMS FACTS:\n${verifiedFacts.join('\n')}`
     : 'CURRENT VERIFIED BAMBORA FARMS FACTS: No project-specific facts are approved for customer-facing claims.');
@@ -4296,7 +4311,11 @@ export async function getCrmPublishedScriptContext({ store }) {
   let knowledgeItems;
   try {
     [versions, knowledgeItems] = await Promise.all([
-      store.listScriptVersions('agent-bambora-sales'),
+      // Query live revisions directly: the generic version list is capped to the newest few drafts, so a
+      // published revision older than those drafts would otherwise look "not published" and break on_start.
+      typeof store.listLiveScriptVersions === 'function'
+        ? store.listLiveScriptVersions('agent-bambora-sales')
+        : store.listScriptVersions('agent-bambora-sales'),
       store.listKnowledge('Bambora Farms')
     ]);
   } catch {
@@ -4328,7 +4347,30 @@ export async function getCrmPublishedScriptContext({ store }) {
   return buildPublishedCrmScriptRuntimeContext({ published, knowledgeItems });
 }
 
+const ON_START_ENRICHMENT_TIMEOUT = Symbol('on_start_enrichment_timeout');
+
+/**
+ * Real-time hook: the published CRM script must reach the caller quickly. Customer-memory enrichment is
+ * best-effort and bounded; when the CRM database is slow the call proceeds with the script and call context only.
+ */
 export async function lookupCustomerMemoryOnStart({ store, input, config = null, includePublishedCrmScript = true }) {
+  const budgetMs = Math.max(500, Number(config?.onStartEnrichmentTimeoutMs) || 3000);
+  let timer;
+  const startedAt = Date.now();
+  const full = lookupCustomerMemoryOnStartUnbounded({ store, input, config, includePublishedCrmScript });
+  full.catch(() => {});
+  const outcome = await Promise.race([
+    full,
+    new Promise((resolve) => { timer = setTimeout(() => resolve(ON_START_ENRICHMENT_TIMEOUT), budgetMs); })
+  ]).finally(() => clearTimeout(timer));
+  if (outcome === ON_START_ENRICHMENT_TIMEOUT) {
+    console.warn(JSON.stringify({ event: 'on_start_enrichment_timeout', budgetMs, elapsedMs: Date.now() - startedAt }));
+    return lookupCustomerMemoryOnStartUnbounded({ store, input, config, includePublishedCrmScript, skipEnrichment: true });
+  }
+  return outcome;
+}
+
+async function lookupCustomerMemoryOnStartUnbounded({ store, input, config = null, includePublishedCrmScript = true, skipEnrichment = false }) {
   const crmScriptContext = includePublishedCrmScript
     ? await getCrmPublishedScriptContext({ store, config })
     : null;
@@ -4401,7 +4443,7 @@ export async function lookupCustomerMemoryOnStart({ store, input, config = null,
     return merged;
   };
 
-  if (!normalizedPhone) {
+  if (!normalizedPhone || skipEnrichment) {
     const bareLines = [
       `Call direction: ${callDirection}`,
       callPurpose ? `Call purpose: ${callPurpose}` : ''
@@ -4409,7 +4451,7 @@ export async function lookupCustomerMemoryOnStart({ store, input, config = null,
     return buildRuntimeProfile({
       found: false,
       customer_found: false,
-      normalized_phone: '',
+      normalized_phone: normalizedPhone || '',
       customer_name: outboundCtx?.customerName || '',
       user_name: outboundCtx?.verifiedFirstName || '',
       call_direction: callDirection,
