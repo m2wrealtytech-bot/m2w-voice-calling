@@ -1,4 +1,5 @@
 import { buildHumanTransferPromptBlock } from './services/callTransfer.js';
+import { buildSpokenDeliveryGuidance } from './utils/pronunciations.js';
 
 // Starter prompt preserved alongside dynamic agent/knowledge prompt builder.
 export const SYSTEM_PROMPT = `
@@ -140,7 +141,9 @@ export function buildAgentSystemPrompt(agent, knowledgeItems = [], options = {})
     memoryBlock,
     kbLines.length > 0 ? `\nPROJECT KNOWLEDGE BASE:\n${kbLines.join('\n')}` : '',
     directionGuidance,
-    '\nSPOKEN DELIVERY & SAFETY RULES: Speak in short conversational phrases without markdown, bullets, or robotic repetition. Pronounce "M2W Realty" as "M two W Realty" (English) or "एम टू डब्ल्यू रियल्टी" (Hindi). Never invent prices, RERA/approvals, inventory, ROI, or drive times. Never confirm a site visit as booked or claim WhatsApp delivery succeeded.'
+    `\nSPOKEN DELIVERY:\n${buildSpokenDeliveryGuidance()}`,
+    effective?.pronunciationInstructions ? `\nSCRIPT PRONUNCIATION:\n${effective.pronunciationInstructions}` : '',
+    '\nSAFETY RULES: Never invent prices, RERA/approvals, inventory, ROI, or drive times. Never confirm a site visit as booked or claim WhatsApp delivery succeeded.'
   ]
     .filter(Boolean)
     .join('\n')

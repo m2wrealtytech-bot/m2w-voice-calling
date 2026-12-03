@@ -7,8 +7,9 @@ import { analyzeTranscriptWithSarvam } from './sarvam.js';
 import { dispatchN8nWebhook } from './n8n.js';
 import { isWithinCallingHours } from './queue.js';
 import { generateCallImprovementProposal } from './learning.js';
-import { TRANSFER_STATUS_LABELS, assessCallTransferFromPayload } from './callTransfer.js';
+import { TRANSFER_STATUS_LABELS, assessCallTransferFromPayload, isSarvamForwardedLegConnected } from './callTransfer.js';
 import { generateAndPersistCallSummary } from './callSummary.js';
+import { buildSpokenDeliveryGuidance } from '../utils/pronunciations.js';
 import { computeCanonicalScriptChecksum } from '../utils/scriptChecksum.js';
 import {
   isEligibleSarvamSyncItem,
@@ -691,7 +692,7 @@ export function normalizeSarvamForwardedCallsPayload(source = {}) {
   const rawList = Array.isArray(source.forwarded_calls)
     ? source.forwarded_calls.filter((entry) => entry && typeof entry === 'object')
     : [];
-  const primaryFwd = rawList.find((entry) => /connect|answer|bridge|success|completed/i.test(String(entry?.status || '')))
+  const primaryFwd = rawList.find(isSarvamForwardedLegConnected)
     || rawList[0]
     || null;
   const existingFwdObj = source.forwarded_call && typeof source.forwarded_call === 'object'
@@ -702,7 +703,7 @@ export function normalizeSarvamForwardedCallsPayload(source = {}) {
     ? {
         ...primaryFwd,
         status: cleanSarvamSentinel(primaryFwd.status) || '',
-        connected: /connect|answer|bridge|success|completed/i.test(String(primaryFwd.status || '')),
+        connected: isSarvamForwardedLegConnected(primaryFwd),
         transfer_type: cleanSarvamSentinel(primaryFwd.transfer_type) || 'blind',
         destination_phone: String(primaryFwd.forwarded_to?.value || primaryFwd.destination_phone || primaryFwd.phone_number || '').trim(),
         duration_seconds: Number(primaryFwd.duration_in_seconds ?? primaryFwd.duration_seconds ?? 0) || 0,
@@ -4294,15 +4295,16 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
     ? `CURRENT VERIFIED BAMBORA FARMS FACTS:\n${verifiedFacts.join('\n')}`
     : 'CURRENT VERIFIED BAMBORA FARMS FACTS: No project-specific facts are approved for customer-facing claims.');
   lines.push('Only share project claims that appear in CURRENT VERIFIED BAMBORA FARMS FACTS. The saved script remains the source for conversation style and workflow; verified CRM facts control factual claims. If this revision or its content is unavailable, do not use an older script.');
-  appendScriptSection(lines, 'BRAND PRONUNCIATION', 'M2W = एम टू डब्ल्यू; M2W Realty = एम टू डब्ल्यू रियल्टी (never say एम दो डब्ल्यू).');
-  appendScriptSection(lines, 'HUMAN TRANSFER / CALL FORWARDING TOOL RULE (HIGHEST PRIORITY)', [
-    'If the customer asks for call forwarding, a call transfer, a human, senior, manager or executive (in Hindi, Hinglish or English, e.g. "call forward karo", "senior se baat karao", "transfer my call"), first speak one short polite Hindi/Hinglish sentence ("Ji bilkul, main aapki call hamare senior executive se connect kar rahi hoon. Ek pal.") and immediately invoke the call_transfer tool using its already configured destination.',
-    'Never use end_interaction (or any hang-up / end-call action) to forward or transfer a call, and never end the call just because the customer asked for a human. Do not continue sales qualification before transferring.',
-    'Only if the call_transfer tool is unavailable or the transfer fails or is unanswered: do not claim the customer was connected, apologise briefly, offer a human callback, note their preferred time, and keep the call open until they agree to end it.'
-  ]);
-  appendScriptSection(lines, 'CONVERSATION RULES', edited.conversationRules, promptText);
-  appendScriptSection(lines, 'CONVERSATION OBJECTIVES', edited.objectives, promptText);
+  appendScriptSection(lines, 'BRAND PRONUNCIATION', buildSpokenDeliveryGuidance());
+  appendScriptSection(lines, 'SAVED PRONUNCIATION INSTRUCTIONS', edited.pronunciationInstructions, promptText);
+  appendScriptSection(lines, 'HUMAN TRANSFER / CALL FORWARDING TOOL RULE (HIGHEST PRIORITY)', edited.explicitTransferDisable
+    ? 'Live forwarding was disabled for this script. Offer a callback when the caller asks for a person.'
+    : [
+      'Treat a request like "call forward karo", "सीनियर से बात कराओ", or "transfer my call" as an immediate human handoff. When the native call_transfer tool is available, acknowledge in the caller’s language and invoke it in the same turn using its configured destination. Skip sales questions before transferring.',
+      'Never use end_interaction or any hang-up action to transfer a call. If the tool is unavailable or the call returns after a failed transfer, offer a human callback and ask for a preferred time. Keep the conversation open while they respond.'
+    ]);
   appendScriptSection(lines, 'SAVED PROJECT SCRIPT / SALES PITCH', edited.salesPitch, promptText);
+  appendScriptSection(lines, 'CONVERSATION RULES', edited.conversationRules, promptText);
   appendScriptSection(lines, 'CUSTOMER QUALIFICATION QUESTIONS', edited.discoveryQuestions, promptText);
   appendScriptSection(lines, 'FAQS', (edited.faqs || []).map((faq) => `Q: ${faq?.question || ''}\nA: ${faq?.answer || ''}`));
   appendScriptSection(lines, 'OBJECTION HANDLING', edited.objectionHandling, promptText);
@@ -4312,18 +4314,14 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
   appendScriptSection(lines, 'SAVED FORWARDING INSTRUCTIONS', edited.forwardingInstructions, promptText);
   appendScriptSection(lines, 'CALL CLOSING', edited.closing, promptText);
   appendScriptSection(lines, 'SAVED CRM PROJECT NOTES', edited.knowledgeNotes, promptText);
+  appendScriptSection(lines, 'CONVERSATION OBJECTIVES', edited.objectives, promptText);
   const transfer = edited.humanTransferConfig && typeof edited.humanTransferConfig === 'object'
     ? edited.humanTransferConfig
     : null;
   if (transfer) {
     appendScriptSection(lines, 'CRM HUMAN-FORWARDING CONFIGURATION', [
-      `Forwarding enabled: ${Boolean(transfer.enabled)}`,
-      `Forwarding triggers: ${(Array.isArray(transfer.triggers) ? transfer.triggers : []).join(', ') || 'none saved'}`,
-      `Executive name: ${String(transfer.executiveName || '').trim()}`,
-      `Availability: ${String(transfer.availabilityHours || '').trim()}`,
-      `Transfer mode: ${String(transfer.transferMode || '').trim()}`,
-      `Unanswered behavior: ${String(transfer.unansweredBehavior || '').trim()}`,
-      `Callback option: ${String(transfer.callbackOption || '').trim()}`
+      `Mode: ${String(transfer.transferMode || 'blind').trim()} | Executive: ${String(transfer.executiveName || '').trim()} | Hours: ${String(transfer.availabilityHours || '').trim()}`,
+      `Triggers: ${(Array.isArray(transfer.triggers) ? transfer.triggers : []).join(', ') || 'none saved'} | Unanswered: ${String(transfer.unansweredBehavior || '').trim()} | Callback: ${String(transfer.callbackOption || '').trim()}`
     ]);
   }
   appendScriptSection(lines, 'BAMBORA FARMS SCRIPT / CONVERSATION INSTRUCTIONS', edited.systemPrompt);

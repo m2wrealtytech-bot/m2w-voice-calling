@@ -550,7 +550,23 @@ export function attachVoiceWebSocketServer({ httpServer, config, store }) {
         return;
       }
 
-      const agent = await store.getAgent(msg.agentId);
+      const baseAgent = await store.getAgent(msg.agentId);
+      if (!baseAgent) {
+        sendWs(clientWs, { type: 'error', code: 'AGENT_NOT_FOUND', message: 'No active AI agent configured.' });
+        clientWs.close(1008, 'Agent not found');
+        return;
+      }
+      const scriptVersionId = typeof msg.scriptVersionId === 'string' ? msg.scriptVersionId.trim() : '';
+      const version = scriptVersionId ? await store.getScriptVersion(scriptVersionId) : null;
+      if (scriptVersionId && version?.agentId !== baseAgent.agentId) {
+        sendWs(clientWs, { type: 'error', code: 'SCRIPT_VERSION_NOT_FOUND', message: 'Selected script version was not found for this agent.' });
+        clientWs.close(1008, 'Script version not found');
+        return;
+      }
+      const versionConfig = version?.editedConfig;
+      const agent = versionConfig
+        ? { ...baseAgent, ...versionConfig, pronunciations: versionConfig.pronunciations ?? baseAgent.pronunciations }
+        : baseAgent;
       const knowledge = await store.listKnowledge('Bambora Farms');
       const direction = msg.direction === 'outbound' ? 'outbound' : 'inbound';
       const callId = `m2w-voice-${randomUUID().slice(0, 10)}`;
@@ -561,7 +577,7 @@ export function attachVoiceWebSocketServer({ httpServer, config, store }) {
         direction,
         leadId: msg.leadId || '',
         callerPhone: msg.callerPhone || '',
-        systemPrompt: buildAgentSystemPrompt(agent, knowledge, { direction }),
+        systemPrompt: buildAgentSystemPrompt(baseAgent, knowledge, { direction, versionConfig }),
         startedAt: new Date().toISOString(),
         startedMs: Date.now(),
         turns: [],
@@ -697,7 +713,11 @@ export function attachVoiceWebSocketServer({ httpServer, config, store }) {
       }
 
       if (msg.type === 'start') {
-        void startSession(msg);
+        void startSession(msg).catch(() => {
+          if (closed) return;
+          sendWs(clientWs, { type: 'error', code: 'VOICE_SESSION_START_FAILED', message: 'Could not load the voice session. Please try again.' });
+          clientWs.close(1011, 'Voice session start failed');
+        });
       } else if (msg.type === 'audio_chunk' && session && !session.finalized) {
         if (typeof msg.audio !== 'string' || !msg.audio) return;
         if (session.sttSocket && session.sttReady) {

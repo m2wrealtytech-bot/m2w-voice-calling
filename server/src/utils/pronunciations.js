@@ -1,4 +1,4 @@
-export const DEFAULT_M2W_PRONUNCIATIONS = Object.freeze({
+const LEGACY_M2W_PRONUNCIATIONS = Object.freeze({
   Hindi: Object.freeze({
     M2W: 'एम टू डब्ल्यू',
     'M2W Realty': 'एम टू डब्ल्यू रियल्टी'
@@ -8,6 +8,25 @@ export const DEFAULT_M2W_PRONUNCIATIONS = Object.freeze({
     'M2W Realty': 'M two W Realty'
   })
 });
+
+export const DEFAULT_M2W_PRONUNCIATIONS = Object.freeze({
+  ...LEGACY_M2W_PRONUNCIATIONS,
+  Hindi: Object.freeze({
+    ...LEGACY_M2W_PRONUNCIATIONS.Hindi,
+    Bambora: 'बम्बोरा'
+  })
+});
+
+export function buildSpokenDeliveryGuidance() {
+  const hindi = DEFAULT_M2W_PRONUNCIATIONS.Hindi;
+  const english = DEFAULT_M2W_PRONUNCIATIONS.English;
+  return [
+    'Speak in one to three short, conversational sentences. Ask one question at a time and use natural pauses. Leave headings, bullet markers and internal labels out of the spoken reply.',
+    'For Hindi or Hinglish, write Hindi words in Devanagari and English words in Latin script. In English, use natural Indian English.',
+    `In Hindi or Hinglish, say “${hindi.M2W}” for M2W, “${hindi['M2W Realty']}” for M2W Realty, and “${hindi.Bambora} फार्म्स” for Bambora Farms. In English, say “${english['M2W Realty']}”.`,
+    'Say numbers, units, and abbreviations naturally in the language of the reply. Keep the original amounts, dates, and facts.'
+  ].join(' ');
+}
 
 const LANGUAGE_ALIAS_MAP = new Map([
   ['hi', 'Hindi'],
@@ -112,11 +131,10 @@ export function normalizePronunciationsMap(raw) {
 }
 
 /**
- * Resolves stored agent pronunciations while seeding M2W defaults only when
- * no pronunciation dictionary has been stored yet (`undefined` or `null`).
+ * Updates the original seeded dictionary and preserves custom or cleared dictionaries.
  */
 export function resolveAgentPronunciations(raw) {
-  if (raw === undefined || raw === null) {
+  if (raw == null || arePronunciationsEqual(raw, LEGACY_M2W_PRONUNCIATIONS)) {
     return cloneDefaultPronunciations();
   }
   return normalizePronunciationsMap(raw);

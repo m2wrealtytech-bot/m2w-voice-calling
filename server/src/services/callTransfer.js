@@ -174,7 +174,7 @@ export function buildHumanTransferPromptBlock(agentOrConfig = {}) {
     ? 'If the senior advisor is unavailable or the transfer cannot connect, apologize politely, ask for their convenient callback time, and confirm M2W Realty will call back.'
     : 'If the executive does not answer, is busy, or the transfer fails, never falsely claim the customer was connected and never invent an exact callback time (such as 10 minutes); tell the caller M2W Realty has logged a priority callback request.';
 
-  return `## LIVE HUMAN CALL TRANSFER RULES (call tool:call_transfer )
+  return `## LIVE HUMAN CALL TRANSFER RULES
 When the customer explicitly requests a senior executive, manager or human representative, acknowledge briefly and immediately invoke call tool:call_transfer using the already configured destination. Do not just announce a transfer. Do not continue qualification. Do not invoke end_interaction to transfer a call.
 1. WHEN TO TRANSFER IMMEDIATELY:
 ${enabledRules.length > 0 ? enabledRules.map((r) => `  ${r}`).join('\n') : '  - Caller explicitly asks to speak to a human advisor or senior executive.'}
@@ -193,17 +193,20 @@ ${enabledRules.length > 0 ? enabledRules.map((r) => `  ${r}`).join('\n') : '  - 
     * I want to speak to a real person
     * Connect me to your senior
     * Mujhe apne senior se baat karao
+    * Call forward karo.
+    * मुझे सीनियर से बात करनी है।
+    * मेरा कॉल मैनेजर से जोड़ दीजिए।
 2. WHEN NOT TO TRANSFER:
    - Do NOT transfer normal initial enquiries (e.g., general Bambora Farms project overview, whether they want a weekend farmhouse/investment, preferred city, or general budget discovery) when you can converse naturally.
    - Only trigger call transfer when a condition above clearly applies.
 3. HOW TO TRANSFER (NO QUALIFICATION LOOP):
    - When the caller asks to speak to a human or triggers transfer, do NOT continue the sales pitch and do NOT force budget, property requirements, qualification questions, or personal details before transferring.
-   - Speak this polite transition sentence first: "Ji bilkul, main aapki call hamare senior executive se connect kar rahi hoon. Ek pal."
+   - For a Hindi or Hinglish caller, say: "जी, एक पल। मैं आपको हमारी sales team से जोड़ रही हूँ।" For an English caller, say: "Sure, I'll connect you with our sales team now."
    - Immediately invoke: call tool:call_transfer
 4. ONLY IF TRANSFER FAILS AFTER ATTEMPTING call_transfer:
    - Never say the senior executive is unavailable before invoking call tool:call_transfer . Always invoke call tool:call_transfer first regardless of the time of day.
    - ${unansweredLine}
-   - If control returns to the AI after an unanswered or failed transfer, politely offer a callback: "Ji, abhi senior executive available nahi hain. Kya main aapke liye callback arrange kar doon?"`;
+   - If control returns after an unanswered or failed transfer, offer a callback: "अभी बात नहीं हो पाई। क्या मैं आपकी callback request दर्ज कर दूँ?"`;
 }
 
 export function normalizeTransferStatus(raw) {
@@ -212,10 +215,10 @@ export function normalizeTransferStatus(raw) {
   if (['connected', 'connected_to_executive', 'answered', 'bridged', 'completed_transfer'].includes(s)) {
     return 'connected_to_executive';
   }
-  if (['no_answer', 'no-answer', 'unanswered', 'ring_timeout', 'timeout', 'missed'].includes(s)) {
+  if (['no_answer', 'no-answer', 'no answer', 'unanswered', 'ring_timeout', 'timeout', 'missed'].includes(s)) {
     return 'no_answer';
   }
-  if (['failed', 'error', 'busy', 'rejected', 'canceled', 'cancelled', 'disabled', 'unavailable'].includes(s)) {
+  if (['failed', 'error', 'busy', 'rejected', 'canceled', 'cancelled', 'disabled', 'unavailable', 'not_connected'].includes(s)) {
     return 'failed';
   }
   if (['callback_required', 'callback_scheduled', 'needs_callback'].includes(s)) {
@@ -228,6 +231,15 @@ export function normalizeTransferStatus(raw) {
     return 'requested';
   }
   return 'status_not_confirmed';
+}
+
+export function isSarvamForwardedLegConnected(leg = {}) {
+  const status = String(leg.status || leg.connectivity_status || '').trim().toLowerCase();
+  const normalized = normalizeTransferStatus(status);
+  if (normalized === 'no_answer' || normalized === 'failed') return false;
+  return leg.connected === true || leg.answered === true || normalized === 'connected_to_executive' ||
+    (['completed', 'success', 'successful', 'succeeded'].includes(status) &&
+      Number(leg.duration_in_seconds ?? leg.duration_seconds ?? leg.duration ?? 0) > 0);
 }
 
 function cleanStr(val) {
@@ -259,7 +271,7 @@ export function assessCallTransferFromPayload({
     ...(Array.isArray(meta.forwarded_calls) ? meta.forwarded_calls : [])
   ].filter((entry) => entry && typeof entry === 'object');
   const primaryForwardedFromList =
-    rawForwardedList.find((entry) => /connect|answer|bridge|success|completed/i.test(String(entry.status || ''))) ||
+    rawForwardedList.find(isSarvamForwardedLegConnected) ||
     rawForwardedList[0] ||
     null;
   const baseFwd = payload.forwarded_call || ch.forwarded_call || meta.forwarded_call || null;
@@ -307,7 +319,7 @@ export function assessCallTransferFromPayload({
 
   const transcriptTransferPhrase = /(transfer|connect)\s+(?:you|me|my\s+call\s*)?(?:to|with)?\s*(?:a\s+|your\s+)?(?:senior\s+)?(?:executive|advisor|human|manager|real\s+person|team\s+member)|(?:abhi|senior\s+executive\s+se)\s+connect\s+kar\s+r(?:aha|ahi)\s+h(?:oon|u)|call\s+transfer\s+kar/i.test(fullText)
     || /speak\s+(?:to|with)\s+(?:a\s+)?(?:real\s+person|human|senior|executive|manager)|(?:insaan|senior|manager)\s+se\s+(?:baat|connect)|(?:senior|sales|human)\s+(?:executive|agent|advisor|manager)\s+se\s+(?:baat|connect)|please\s+transfer\s+my\s+call/i.test(fullText)
-    || /call tool:call_transfer|@call_transfer/i.test(fullText);
+    || /call tool:call_transfer|@call_transfer|(?:सीनियर|वरिष्ठ|मैनेजर|इंसान|एग्जीक्यूटिव)\s+से\s+बात|कॉल\s+(?:फ़ॉरवर्ड|फॉरवर्ड|ट्रांसफर|ट्रांसफ़र)/i.test(fullText);
 
   const varTransferSignal = String(vars.lead_disposition || '').toLowerCase() === 'needs_human'
     || String(vars.transfer_requested || '').toLowerCase() === 'true';
@@ -333,10 +345,8 @@ export function assessCallTransferFromPayload({
   );
   const explicitConnectedFlag = payload.transfer_connected === true ||
     ch.transfer_connected === true ||
-    fwd.connected === true ||
-    fwd.answered === true ||
-    ['connected', 'answered', 'bridged', 'completed'].includes(explicitTransferStatus.toLowerCase()) && forwardedDuration > 0 ||
-    ['connected', 'answered', 'bridged'].includes(explicitTransferStatus.toLowerCase()) ||
+    isSarvamForwardedLegConnected(fwd) ||
+    isSarvamForwardedLegConnected({ status: explicitTransferStatus, duration_seconds: forwardedDuration }) ||
     (isForwardedLeg && String(payload.status || ch.connectivity_status || '').toLowerCase() === 'completed' && Number(payload.duration || 0) > 0);
 
   let transferStatus = 'status_not_confirmed';

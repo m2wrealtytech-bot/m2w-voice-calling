@@ -89,13 +89,20 @@ test('Pronunciation normalization, defaults, and longest-key-first speech substi
   assert.deepEqual(defaults, {
     Hindi: {
       M2W: 'एम टू डब्ल्यू',
-      'M2W Realty': 'एम टू डब्ल्यू रियल्टी'
+      'M2W Realty': 'एम टू डब्ल्यू रियल्टी',
+      Bambora: 'बम्बोरा'
     },
     English: {
       M2W: 'M two W',
       'M2W Realty': 'M two W Realty'
     }
   });
+
+  const { Bambora, ...seededHindiBeforeUpgrade } = defaults.Hindi;
+  assert.deepEqual(
+    resolveAgentPronunciations({ Hindi: seededHindiBeforeUpgrade, English: defaults.English }),
+    defaults
+  );
 
   // Explicit empty dictionary must not be overwritten with defaults
   assert.deepEqual(resolveAgentPronunciations({}), {});
@@ -113,14 +120,14 @@ test('Pronunciation normalization, defaults, and longest-key-first speech substi
   });
 
   // Longest-key-first prevents "M2W" from partially clobbering "M2W Realty" or touching "XM2W2"
-  const hiText = 'Namaste! M2W Realty aur M2W aapka swagat karta hai (XM2W2 untouched).';
+  const hiText = 'नमस्ते! M2W Realty और M2W की तरफ़ से Bambora Farms में आपका स्वागत है (XM2W2 untouched)।';
   const hiSpoken = applyPronunciationsToSpeechText(hiText, {
     languageCode: 'hi-IN',
     pronunciations: DEFAULT_M2W_PRONUNCIATIONS
   });
   assert.equal(
     hiSpoken,
-    'Namaste! एम टू डब्ल्यू रियल्टी aur एम टू डब्ल्यू aapka swagat karta hai (XM2W2 untouched).'
+    'नमस्ते! एम टू डब्ल्यू रियल्टी और एम टू डब्ल्यू की तरफ़ से बम्बोरा Farms में आपका स्वागत है (XM2W2 untouched)।'
   );
 
   // Single-pass ensures replacement tokens aren't double-substituted

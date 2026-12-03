@@ -121,12 +121,13 @@ export default function TestAssistantModal({
       const res = await apiFetch('/api/calls/tts', {
         method: 'POST',
         body: JSON.stringify({
-          text: String(text).slice(0, 480),
+          text: String(text).slice(0, 2000),
           languageCode: versionDoc?.editedConfig?.primaryLanguage || agent.primaryLanguage || 'hi-IN',
           speaker: versionDoc?.editedConfig?.voice || agent.voice || 'simran_enhi_customer',
           model: versionDoc?.editedConfig?.ttsModel || agent.ttsModel || 'bulbul:v4-flash',
           pace: Number(versionDoc?.editedConfig?.voicePace || agent.voicePace || 1.03),
-          agentId: agent.agentId
+          agentId: agent.agentId,
+          pronunciations: versionDoc?.editedConfig?.pronunciations ?? undefined
         })
       });
       if (res?.audioBase64) {

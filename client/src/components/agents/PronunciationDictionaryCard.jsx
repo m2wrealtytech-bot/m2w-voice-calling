@@ -25,7 +25,8 @@ import {
 const DEFAULT_M2W_PRONUNCIATIONS = {
   Hindi: {
     M2W: 'एम टू डब्ल्यू',
-    'M2W Realty': 'एम टू डब्ल्यू रियल्टी'
+    'M2W Realty': 'एम टू डब्ल्यू रियल्टी',
+    Bambora: 'बम्बोरा'
   },
   English: {
     M2W: 'M two W',
@@ -34,7 +35,7 @@ const DEFAULT_M2W_PRONUNCIATIONS = {
 };
 
 const SAMPLE_PREVIEW_TEXT = {
-  Hindi: 'Namaste! Main M2W Realty ke Bambora Farms project se bol rahi hoon.',
+  Hindi: 'नमस्ते! मैं M2W Realty से बोल रही हूँ। Bambora Farms के बारे में आप क्या जानना चाहेंगे?',
   English: 'Hello! This is M2W Realty calling about Bambora Farms.'
 };
 

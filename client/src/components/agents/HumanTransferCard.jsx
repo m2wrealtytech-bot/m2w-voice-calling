@@ -74,6 +74,8 @@ export default function HumanTransferCard({ agent, user, uiMode = 'simple', onAg
 
   const sarvam = state?.sarvamStatus || {};
   const syncSummary = state?.syncSummary || {};
+  const draftTransferReady = sarvam.draftConfigured && sarvam.draftPromptHasCallTransfer && sarvam.draftHasNativeCallTransferTool;
+  const liveTransferReady = syncSummary.activeOnLiveVersion === true;
 
   const toggleTrigger = (triggerId) => {
     if (!canEditRules) return;
@@ -123,7 +125,7 @@ export default function HumanTransferCard({ agent, user, uiMode = 'simple', onAg
         const sarvamConfirmed = Boolean(
           syncRes.ok &&
           nextState?.config?.syncStatus === 'synced_to_sarvam' &&
-          (!form.enabled || (nextState?.sarvamStatus?.draftConfigured && nextState?.sarvamStatus?.draftPromptHasCallTransfer))
+          syncRes.synced
         );
         if (sarvamConfirmed) {
           setNotice(
@@ -169,7 +171,7 @@ export default function HumanTransferCard({ agent, user, uiMode = 'simple', onAg
       }
       const dv = res.draftVerification || {};
       setNotice(
-        `Applied Human Call Transfer to Sarvam Draft v${dv.draftVersionNumber ?? '?'}. Live version v${sarvam.liveVersionNumber ?? 2} stays safe until published in Test & Publish.`
+        `Verified call forwarding settings on Sarvam draft v${dv.draftVersionNumber ?? '?'}. Publish the draft in Test & Publish to apply the settings to live calls.`
       );
     } catch (err) {
       setError(humanizeError(err));
@@ -250,21 +252,21 @@ export default function HumanTransferCard({ agent, user, uiMode = 'simple', onAg
                   : 'Local Edit Not Synced to Sarvam Yet'}
               </StatusPill>
               {sarvam.connected ? (
-                <StatusPill tone={sarvam.draftConfigured && sarvam.draftPromptHasCallTransfer ? 'emerald' : 'amber'}>
+                <StatusPill tone={draftTransferReady ? 'emerald' : 'amber'}>
                   Sarvam Draft v{sarvam.draftVersionNumber ?? '?'}:{' '}
                   {sarvam.draftConfigured
-                    ? sarvam.draftPromptHasCallTransfer
+                    ? draftTransferReady
                       ? 'Forwarding & Prompt Ready'
-                      : 'Forwarding On · Prompt Needs Sync'
+                      : 'Forwarding On · Tool Needs Sync'
                     : 'Forwarding Off'}
                 </StatusPill>
               ) : (
                 <StatusPill tone="amber">Sarvam Account Not Connected</StatusPill>
               )}
               {sarvam.liveVersionNumber !== null && sarvam.liveVersionNumber !== undefined && (
-                <StatusPill tone={sarvam.liveConfigured && sarvam.livePromptHasCallTransfer ? 'emerald' : 'amber'}>
+                <StatusPill tone={liveTransferReady ? 'emerald' : 'amber'}>
                   Live Agent v{sarvam.liveVersionNumber}:{' '}
-                  {sarvam.liveConfigured && sarvam.livePromptHasCallTransfer ? 'Transfer Active' : 'Transfer Not Live Yet'}
+                  {liveTransferReady ? 'Transfer Configured' : 'Transfer Not Verified'}
                 </StatusPill>
               )}
             </div>

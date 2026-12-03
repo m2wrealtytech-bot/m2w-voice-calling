@@ -393,6 +393,7 @@ test('Sarvam MCP v2 verifies native transfer enablement and syncs safely without
     });
     const agent = await ctx.store.getAgent();
     await ctx.store.updateAgent(agent.agentId, {
+      sarvamAppId: 'previous-sarvam-agent',
       humanTransferConfig: {
         enabled: true,
         triggers: ['explicit_request', 'pricing_legal_negotiation'],
@@ -417,6 +418,8 @@ test('Sarvam MCP v2 verifies native transfer enablement and syncs safely without
     assert.equal(syncRes.ok, true, syncRes.error || 'expected syncRes.ok === true');
     assert.equal(syncRes.synced, true);
     assert.equal(syncRes.state.config.syncStatus, 'synced_to_sarvam');
+    assert.equal(syncRes.state.sarvamStatus.appId, ctx.config.samvaadExpectedAppId);
+    assert.equal(mcpCalls.find((call) => call.name === 'configure_agent').args.agent_id, ctx.config.samvaadExpectedAppId);
     assert.equal(syncRes.state.sarvamStatus.draftConfigured, true);
     assert.equal(syncRes.state.sarvamStatus.draftDestination, '+919876500011');
     assert.equal(syncRes.state.sarvamStatus.draftPromptHasCallTransfer, true);

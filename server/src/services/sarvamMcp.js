@@ -901,9 +901,10 @@ export async function verifySarvamMcpWorkspaceAndAgent({ config, store = null, a
   const targetLiveVersion = Number.isInteger(Number(deployedAppVersion)) && Number(deployedAppVersion) >= 1
     ? Number(deployedAppVersion)
     : summary.liveVersionNumber;
+  let liveSnapshotFetchError = '';
   if (usesOperationApi && agentFound && targetLiveVersion) {
     try {
-      const liveRes = await callSarvamMcpTool({
+      let liveRes = await callSarvamMcpTool({
         config,
         store,
         accessToken,
@@ -918,7 +919,31 @@ export async function verifySarvamMcpWorkspaceAndAgent({ config, store = null, a
           }
         }
       });
-      if (liveRes.ok) {
+      // Mirror the draft-read fallback: if 'config' is forbidden or the first MCP read transiently fails,
+      // retry once with the lighter include list so outbound runtime verification does not false-fail.
+      if (!liveRes?.ok) {
+        liveSnapshotFetchError = String(liveRes?.error || 'Committed version read failed.');
+        const fallbackRes = await callSarvamMcpTool({
+          config,
+          store,
+          accessToken,
+          sessionId: probe.sessionId,
+          toolName: 'agents',
+          args: {
+            operation: 'get',
+            id: targetAppId,
+            params: {
+              app_version: targetLiveVersion,
+              include: ['variables', 'call_handling', 'prompt_text']
+            }
+          }
+        }).catch((err) => ({ ok: false, error: err?.message || 'Fallback read failed.' }));
+        if (fallbackRes?.ok) {
+          liveRes = fallbackRes;
+          liveSnapshotFetchError = '';
+        }
+      }
+      if (liveRes?.ok) {
         let liveObj = unwrapAgentObject(liveRes.result);
         if (
           !config?.isTest &&
@@ -949,8 +974,8 @@ export async function verifySarvamMcpWorkspaceAndAgent({ config, store = null, a
         }
         liveAgentSnapshot = extractExistingAgentSummary(liveObj, targetAppId);
       }
-    } catch {
-      // Non-fatal: draft verification continues cleanly
+    } catch (err) {
+      liveSnapshotFetchError = String(err?.message || 'Committed version inspection threw an error.');
     }
   }
 
@@ -976,6 +1001,8 @@ export async function verifySarvamMcpWorkspaceAndAgent({ config, store = null, a
   const expectedCrmLookupUrl = `${String(config?.publicWebhookBaseUrl || '').replace(/\/+$/, '')}/api/crm/on-start`;
   const liveCrmScriptRuntime = {
     verified: false,
+    liveSnapshotFetchOk: Boolean(liveAgentSnapshot),
+    ...(liveSnapshotFetchError ? { liveSnapshotFetchError } : {}),
     appId: targetAppId,
     appVersion: targetLiveVersion ?? null,
     onStartToolPresent: Boolean(liveCrmTool),
@@ -1459,11 +1486,10 @@ function buildDraftVerificationReport({
     : null;
 
   const pronunciationsMatched = expectedPronunciations
-    ? (pronunciationsSync && !pronunciationsSync.ok && !pronunciationsSync.skipped
-      ? false
-      : contentVerifiedOnReadback && afterSummary?.hasTtsSection
-        ? arePronunciationsEqual(afterSummary.pronunciations, expectedPronunciations)
-        : null)
+    ? Boolean(
+      (!pronunciationsSync || pronunciationsSync.ok) && contentVerifiedOnReadback && afterSummary?.hasTtsSection &&
+      arePronunciationsEqual(afterSummary.pronunciations, expectedPronunciations)
+    )
     : null;
 
   const targetPace = Number(authoringBundle?.mcpConfigureAgentArgs?.voice_pace);
@@ -1900,7 +1926,7 @@ export async function syncAuthoringBundleViaSarvamMcp({ config, store = null, ac
       toolNames: inspection.toolNames,
       existingPronunciations: inspection.existingSummary?.pronunciations || {},
       pronunciations: authoringBundle.pronunciations,
-      exactReplace: true
+      exactReplace: false
     });
   }
 
@@ -2106,7 +2132,7 @@ export async function syncPronunciationsViaSarvamMcp({
   });
   const readbackPronunciations = readBack.ok
     ? (readBack.existingSummary?.pronunciations || {})
-    : uploadStep.targetPronunciations;
+    : null;
   const verified = Boolean(
     readBack.ok &&
     readBack.existingSummary?.hasTtsSection &&
@@ -2114,9 +2140,10 @@ export async function syncPronunciationsViaSarvamMcp({
   );
 
   return {
-    ok: true,
-    synced: true,
+    ok: verified,
+    synced: verified,
     verified,
+    ...(verified ? {} : { error: readBack.error || 'Sarvam did not return the updated pronunciation dictionary on readback.' }),
     appId: inspection.appId,
     syncedAt: new Date().toISOString(),
     remoteBefore: uploadStep.remoteBefore,
@@ -2140,7 +2167,7 @@ export async function syncHumanTransferToSarvamViaMcp({
   dryRun = false
 }) {
   const callTransferPayload = buildSarvamCallTransferPayload(transferConfig);
-  const appId = agent?.sarvamAppId || config?.samvaadExpectedAppId || DEFAULT_APP_ID;
+  const appId = config?.samvaadExpectedAppId || agent?.sarvamAppId || DEFAULT_APP_ID;
   return syncAuthoringBundleViaSarvamMcp({
     config,
     store,

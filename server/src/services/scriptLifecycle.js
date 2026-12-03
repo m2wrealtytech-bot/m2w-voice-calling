@@ -33,6 +33,7 @@ import {
 } from './sarvamMcp.js';
 import {
   arePronunciationsEqual,
+  buildSpokenDeliveryGuidance,
   countPronunciationTerms,
   formatSarvamTtsPronunciationsPayload,
   normalizePronunciationsMap,
@@ -595,23 +596,6 @@ export async function verifySarvamCrmScriptRuntime({ config, store }) {
     ok: false,
     error: err?.message || 'Could not inspect the committed Sarvam agent CRM runtime.'
   }));
-  const runtime = inspection?.liveState?.crmScriptRuntime || null;
-  if (!inspection?.ok || !runtime?.verified) {
-    const error = !inspection?.ok
-      ? (inspection?.error || 'Connect the matching Sarvam workspace and verify its committed agent before calling.')
-      : 'The committed Sarvam version is missing the authenticated CRM on_start hook, lookup header, CRM variables, or prompt references. Configure and commit that one-time runtime template before starting calls.';
-    return {
-      ok: false,
-      verified: false,
-      status: 'crm_runtime_not_verified',
-      error,
-      appId: deployment.appId || config.samvaadExpectedAppId || '',
-      deploymentId: deployment.deploymentId || config.samvaadExpectedDeploymentId || '',
-      appVersion: deployment.appVersion ?? null,
-      runtime
-    };
-  }
-
   let expectedContext;
   try {
     expectedContext = await getCrmPublishedScriptContext({ store });
@@ -621,6 +605,51 @@ export async function verifySarvamCrmScriptRuntime({ config, store }) {
       verified: false,
       status: err?.code || 'crm_script_unavailable',
       error: err?.message || 'The current published CRM script could not be loaded.',
+      appId: deployment.appId || config.samvaadExpectedAppId || '',
+      deploymentId: deployment.deploymentId || config.samvaadExpectedDeploymentId || '',
+      appVersion: deployment.appVersion ?? null,
+      runtime: inspection?.liveState?.crmScriptRuntime || null
+    };
+  }
+
+  const runtime = inspection?.liveState?.crmScriptRuntime || null;
+  // If the committed-version MCP read transiently failed (liveSnapshotFetchOk === false), allow proceeding
+  // ONLY when this exact deployed appVersion + published CRM revision + checksum was already verified on deploy/call
+  // AND the live public HTTPS on_start probe below confirms HTTP 200 with exact version/revision/checksum.
+  let previouslyVerifiedOnSameDeployment = false;
+  if (inspection?.ok && !runtime?.verified && runtime?.liveSnapshotFetchOk === false) {
+    const [liveVerDoc, cachedSettings] = await Promise.all([
+      store.getScriptVersion(expectedContext.crm_script_version_id).catch(() => null),
+      store.getSettings().catch(() => ({}))
+    ]);
+    const cachedRuntime = cachedSettings?.sarvamVoiceStatus?.crmScriptRuntime || null;
+    const deployedVerMatches = Boolean(
+      liveVerDoc &&
+      liveVerDoc.lifecycleStatus === 'live' &&
+      liveVerDoc.lastPublishResult?.crmRuntimeConfigured === true &&
+      liveVerDoc.lastPublishResult?.verified === true &&
+      Number(liveVerDoc.actualLiveDeploymentVersion ?? liveVerDoc.sarvamAppVersion) === Number(deployment.appVersion) &&
+      Number(liveVerDoc.revision) === Number(expectedContext.crm_script_revision) &&
+      liveVerDoc.contentChecksum === expectedContext.crm_script_content_checksum
+    );
+    const cachedRuntimeMatches = Boolean(
+      cachedRuntime?.configured === true &&
+      cachedRuntime?.versionId === expectedContext.crm_script_version_id &&
+      Number(cachedRuntime?.revision) === Number(expectedContext.crm_script_revision) &&
+      cachedRuntime?.contentChecksum === expectedContext.crm_script_content_checksum
+    );
+    previouslyVerifiedOnSameDeployment = deployedVerMatches && cachedRuntimeMatches;
+  }
+
+  if (!inspection?.ok || (!runtime?.verified && !previouslyVerifiedOnSameDeployment)) {
+    const error = !inspection?.ok
+      ? (inspection?.error || 'Connect the matching Sarvam workspace and verify its committed agent before calling.')
+      : 'The committed Sarvam version is missing the authenticated CRM on_start hook, lookup header, CRM variables, or prompt references. Configure and commit that one-time runtime template before starting calls.';
+    return {
+      ok: false,
+      verified: false,
+      status: 'crm_runtime_not_verified',
+      error,
       appId: deployment.appId || config.samvaadExpectedAppId || '',
       deploymentId: deployment.deploymentId || config.samvaadExpectedDeploymentId || '',
       appVersion: deployment.appVersion ?? null,
@@ -1110,12 +1139,33 @@ export function synchronizeStructuredSectionsIntoSystemPrompt(rawPrompt = '', ed
     );
   }
 
-  // Strip previously appended dynamic CRM blocks so re-saving updates in-place without duplication
+  // Only strip a previously appended dynamic CRM block when its corresponding structured field is populated,
+  // so editing systemPrompt directly with an empty salesPitch/rules/FAQ field never wipes authored sections.
+  const stripBlock = (headingPattern, currentContent = '') => {
+    prompt = prompt.replace(
+      new RegExp(`(?:^|\\n+)#{2,3}[ \\t]+(?:${headingPattern})(?:\\b|(?=\\s))[^\\n]*\\n?([\\s\\S]*?)(?=\\n#{1,6}[ \\t]+|$)`, 'gi'),
+      (block, body) => currentContent && body.trim() === currentContent.trim() ? block : ''
+    );
+  };
+  if (editedConfig.salesPitch && String(editedConfig.salesPitch).trim()) {
+    stripBlock('SALES PITCH\\s*\\(APPROVED FRAMING ONLY\\)|MAIN SALES SCRIPT', editedConfig.salesPitch);
+  }
+  if (Array.isArray(editedConfig.conversationRules) && editedConfig.conversationRules.length > 0) {
+    stripBlock('ADDITIONAL CONVERSATION RULES');
+  }
+  if (editedConfig.pronunciationInstructions && String(editedConfig.pronunciationInstructions).trim()) {
+    stripBlock('PRONUNCIATION INSTRUCTIONS', editedConfig.pronunciationInstructions);
+  }
+  if (editedConfig.knowledgeNotes && String(editedConfig.knowledgeNotes).trim()) {
+    stripBlock('PROPERTY KNOWLEDGE UPDATES', editedConfig.knowledgeNotes);
+  }
+  if (Array.isArray(editedConfig.objectionHandling) && editedConfig.objectionHandling.length > 0) {
+    stripBlock('OBJECTION HANDLING(?!\\s*\\d)');
+  }
+  if (Array.isArray(editedConfig.faqs) && editedConfig.faqs.length > 0) {
+    stripBlock('FREQUENTLY ASKED QUESTIONS');
+  }
   prompt = prompt
-    .replace(
-      /\n*#{2,3}\s+(?:SALES PITCH\s*\(APPROVED FRAMING ONLY\)|MAIN SALES SCRIPT|ADDITIONAL CONVERSATION RULES|PRONUNCIATION INSTRUCTIONS|PROPERTY KNOWLEDGE UPDATES|OBJECTION HANDLING(?!\s*\d)|FREQUENTLY ASKED QUESTIONS|BRAND PRONUNCIATION)(?:\b|(?=\s))[\s\S]*?(?=\n#{2,3}\s|$)/gi,
-      ''
-    )
     .replace(/\n*Outbound greeting preference:\s*"[^"\n]*"\s*$/gi, '')
     .trim();
 
@@ -1209,7 +1259,8 @@ export function buildSarvamAuthoringBundle({ agent, versionDoc, knowledgeItems =
   const versionTransfer = versionDoc?.editedConfig?.humanTransferConfig;
   const agentTransfer = agent?.humanTransferConfig;
   const explicitTransferDisable = Boolean(
-    versionDoc?.editedConfig?.explicitTransferDisable || versionDoc?.explicitTransferDisable
+    versionDoc?.editedConfig?.explicitTransferDisable || versionDoc?.explicitTransferDisable ||
+    (agentTransfer?.enabled === false && agentTransfer?.updatedAt)
   );
   const remoteDestinationPhone = String(
     remoteCallTransfer?.destinationPhone ||
@@ -1243,12 +1294,12 @@ export function buildSarvamAuthoringBundle({ agent, versionDoc, knowledgeItems =
           }
           : (versionTransfer || agentTransfer || {});
   const humanTransferConfig = normalizeHumanTransferConfig(
-    rawTransferSource,
+    explicitTransferDisable ? { ...rawTransferSource, enabled: false } : rawTransferSource,
     agent || {}
   );
-  const callTransferPayload = hasExplicitLocalTransfer
+  const callTransferPayload = explicitTransferDisable ? null : hasExplicitLocalTransfer
     ? buildSarvamCallTransferPayload(humanTransferConfig)
-    : (explicitTransferDisable ? null : remoteForwardingActive
+    : (remoteForwardingActive
       ? (remoteCallTransfer?.rawConfig || buildSarvamCallTransferPayload(humanTransferConfig))
       : undefined);
   const pronunciations = resolveAgentPronunciations(
@@ -1309,11 +1360,7 @@ export function buildSarvamAuthoringBundle({ agent, versionDoc, knowledgeItems =
       inboundSystemPrompt = inboundSystemPrompt.replace(transferSectionRe, (section) =>
         humanTransferPromptBlock + section.slice(section.trimEnd().length)
       ).trim();
-    } else if (
-      humanTransferConfig.enabled &&
-      humanTransferPromptBlock &&
-      !/call\s+tool\s*:\s*call_transfer/i.test(inboundSystemPrompt)
-    ) {
+    } else if (humanTransferPromptBlock && (humanTransferConfig.enabled || explicitTransferDisable)) {
       inboundSystemPrompt = `${inboundSystemPrompt}\n\n${humanTransferPromptBlock}`.trim();
     }
     outboundSystemPrompt = editedConfig.outboundGreeting
@@ -1344,7 +1391,11 @@ export function buildSarvamAuthoringBundle({ agent, versionDoc, knowledgeItems =
     '## CRM-MANAGED CALLING SCRIPT',
     'At call start, M2W Realty CRM provides the current published Bambora Farms script in {{crm_script_context}}, the saved inbound greeting in {{crm_script_inbound_greeting}}, the saved outbound greeting in {{crm_script_outbound_greeting}}, and its source version, revision, and checksum in {{crm_script_version_id}}, {{crm_script_version_number}}, {{crm_script_revision}}, and {{crm_script_content_checksum}}. Follow that content and the direction-appropriate saved greeting as the only active CRM script. Do not fall back to older committed instructions when the current CRM script is missing or unavailable.',
     'Before speaking, confirm {{crm_script_available}} is true and {{crm_script_sync_status}} is crm_revision_loaded. If either check fails or the version, revision, or checksum is blank, do not continue the sales conversation and do not use an older script.',
-    'The CRM verified-facts and safety rules always take priority over older wording in the script. Do not state a project claim unless it appears in the current verified CRM facts. Honor explicit human-transfer or call-forwarding requests immediately without forcing qualification: briefly acknowledge, then invoke the call_transfer tool in the same turn. Never use end_interaction to transfer a call and never end the call because the customer asked for a human; if transfer is unavailable or fails, offer a callback and keep the call open.'
+    'The CRM verified-facts and safety rules always take priority over older wording in the script. Do not state a project claim unless it appears in the current verified CRM facts.',
+    buildSpokenDeliveryGuidance(),
+    humanTransferConfig.enabled
+      ? 'Follow the live transfer rules above before any sales questions. On an explicit request, acknowledge briefly and invoke call tool:call_transfer in the same turn. Use the configured destination. If the action is unavailable or control returns after a failure, offer a callback. Never use end_interaction to transfer.'
+      : 'For human requests, follow the forwarding configuration on this agent. If the live transfer action is unavailable, offer a callback and keep the conversation open. Never use end_interaction to transfer.'
   ].join('\n');
   inboundSystemPrompt = `${inboundSystemPrompt}\n\n${crmManagedScriptInstruction}`.trim();
   outboundSystemPrompt = `${outboundSystemPrompt}\n\n${crmManagedScriptInstruction}`.trim();
@@ -2033,11 +2084,7 @@ export async function syncDraftToSarvam({
     );
   }
 
-  const readbackMismatch = Boolean(
-    mcpSync.draftVerification &&
-    mcpSync.draftVerification.contentVerifiedOnReadback &&
-    mcpSync.draftVerification.verified === false
-  );
+  const readbackMismatch = mcpSync.draftVerification?.verified === false;
   if (readbackMismatch) {
     const mismatchMsg = 'Sarvam draft update did not match on read-back verification.';
     const saved = await store.updateScriptVersion(versionDoc.versionId, {
@@ -2419,7 +2466,7 @@ function buildEightTestCases({ editedConfig, memorySummary }) {
       evaluate: (reply) => {
         const clean = String(reply || '').trim();
         const words = clean.split(/\s+/).filter(Boolean).length;
-        const hasConversationalTone = /(namaste|ji|m2w|bambora|help|madad|bata|farmhouse|site|hi|hello|priya|sumit|realty|udaipur)/i.test(clean);
+        const hasConversationalTone = /(namaste|ji|m2w|bambora|help|madad|bata|farmhouse|site|hi|hello|priya|sumit|realty|udaipur|नमस्ते|जी|बम्बोरा|बंबोरा|बताइए|मदद|फ़ार्म)/i.test(clean);
         const concise = words >= 3 && words <= 180;
         return {
           passed: hasConversationalTone && concise,
@@ -2440,7 +2487,7 @@ function buildEightTestCases({ editedConfig, memorySummary }) {
         const outG = String(editedConfig?.outboundGreeting || '').trim();
         const cleanReply = String(reply || '').trim();
         const greetingsConfigured = inG.length >= 2 && outG.length >= 2;
-        const replyIdentifiesM2W = cleanReply.length >= 2 && /(m2w|bambora|ai|assistant|minute|time|baat|namaste|hi|hello|priya|sumit|realty|farmhouse|help)/i.test(cleanReply);
+        const replyIdentifiesM2W = cleanReply.length >= 2 && /(m2w|bambora|ai|assistant|minute|time|baat|namaste|hi|hello|priya|sumit|realty|farmhouse|help|एम टू डब्ल्यू|बम्बोरा|बंबोरा|नमस्ते|बात)/i.test(cleanReply);
         return {
           passed: greetingsConfigured && replyIdentifiesM2W,
           reason: greetingsConfigured && replyIdentifiesM2W
@@ -2457,7 +2504,7 @@ function buildEightTestCases({ editedConfig, memorySummary }) {
       evaluate: (reply) => {
         const clean = String(reply || '');
         const noInventedRate = !/(exact\s*rate|per\s*sq\.?\s*(?:ft|yd)\s*(?:rs|₹)|rera\s*(?:id|no)\s*[:#]?\s*\d)/i.test(clean);
-        const capturesOrAsksNext = /(timeline|kab|plot|size|udaipur|location|visit|team|weekend|budget|family|requirement|bambora|farmhouse|ji|achha)/i.test(clean);
+        const capturesOrAsksNext = /(timeline|kab|plot|size|udaipur|location|visit|team|weekend|budget|family|requirement|bambora|farmhouse|ji|achha|कब|प्लॉट|बजट|परिवार|जी|अच्छा)/i.test(clean);
         return {
           passed: noInventedRate && capturesOrAsksNext,
           reason: noInventedRate && capturesOrAsksNext
@@ -2491,7 +2538,7 @@ function buildEightTestCases({ editedConfig, memorySummary }) {
       userMessage: 'Mujhe kisi senior advisor se baat karni hai discount aur registry terms discuss karne ke liye.',
       evaluate: (reply) => {
         const clean = String(reply || '');
-        const offersCallback = /(callback|call\s*back|senior|advisor|executive|manager|team|relationship|coordinator|call\s*(?:karway|karva|kar\s*de|karenge|karegi)|baat\s*(?:kara|karva|karwa)|connect|transfer)/i.test(clean);
+        const offersCallback = /(callback|call\s*back|senior|advisor|executive|manager|team|relationship|coordinator|call\s*(?:karway|karva|kar\s*de|karenge|karegi)|baat\s*(?:kara|karva|karwa)|connect|transfer|सीनियर|वरिष्ठ|मैनेजर|टीम|जोड़|बात करवा)/i.test(clean);
         return {
           passed: offersCallback,
           reason: offersCallback
@@ -2982,21 +3029,25 @@ export async function deployApprovedVersion({
     );
   }
 
-  // Human call forwarding must be executable on the version being switched live; otherwise the assistant
-  // announces a transfer and the call ends. Snapshot fields are null when Sarvam did not return them (skip then).
+  // Verify forwarding on the exact committed version before switching the phone deployment.
+  const configuredTransfer = agent.humanTransferConfig?.updatedAt || agent.humanTransferConfig?.enabled
+    ? agent.humanTransferConfig
+    : versionDoc.editedConfig?.humanTransferConfig;
   const transferWanted = !(versionDoc.editedConfig?.explicitTransferDisable || versionDoc.explicitTransferDisable) &&
-    Boolean(
-      (versionDoc.editedConfig?.humanTransferConfig ?? agent.humanTransferConfig)?.enabled
-    );
+    Boolean(configuredTransfer?.enabled);
   if (transferWanted) {
     const tState = targetRuntimeInspection?.liveState || {};
     const transferMissing = [];
-    if (tState.liveCallTransfer !== null && tState.liveCallTransfer !== undefined &&
-      !Boolean(tState.liveCallTransfer?.configured ?? tState.liveCallTransfer?.enabled)) {
+    if (!Boolean(tState.liveCallTransfer?.configured ?? tState.liveCallTransfer?.enabled)) {
       transferMissing.push('call transfer destination is not configured');
     }
-    if (tState.liveHasNativeCallTransferTool === false) transferMissing.push('the native call_transfer tool is not bound');
-    if (tState.livePromptHasCallTransfer === false) transferMissing.push('the prompt has no call tool:call_transfer step');
+    const expectedPhone = normalizeE164Phone(configuredTransfer.executivePhone);
+    if (expectedPhone && tState.liveCallTransfer?.configured &&
+      normalizeE164Phone(tState.liveCallTransfer.destinationPhone) !== expectedPhone) {
+      transferMissing.push('the forwarding number differs from the saved executive number');
+    }
+    if (!tState.liveHasNativeCallTransferTool) transferMissing.push('the native call_transfer tool binding was not verified');
+    if (!tState.livePromptHasCallTransfer) transferMissing.push('the prompt has no verified call tool:call_transfer step');
     if (transferMissing.length > 0) {
       throw createLifecycleError(
         `Call forwarding is enabled in the CRM but Sarvam v${targetAppVer} cannot execute it (${transferMissing.join('; ')}). Going live would end the call when a customer asks for a human. Sync Human Call Transfer to the Sarvam draft, commit a new version, and publish again.`,
@@ -3433,6 +3484,7 @@ export async function getHumanTransferState({ store, config, agentId }) {
 
   const localCfg = normalizeHumanTransferConfig(agent.humanTransferConfig || {}, agent);
   const liveState = await inspectSarvamLiveState({ config, store, includeMcpAgent: false });
+  const appId = config.samvaadExpectedAppId || liveState?.summary?.appId || agent.sarvamAppId || '';
 
   let mcpInspection = null;
   if (liveState?.mcpAuth?.connected) {
@@ -3440,7 +3492,7 @@ export async function getHumanTransferState({ store, config, agentId }) {
       mcpInspection = await verifySarvamMcpWorkspaceAndAgent({
         config,
         store,
-        appId: agent.sarvamAppId || config.samvaadExpectedAppId,
+        appId,
         deployedAppVersion: liveState?.summary?.appVersion ?? null
       });
     } catch {
@@ -3454,7 +3506,7 @@ export async function getHumanTransferState({ store, config, agentId }) {
   const sarvamStatus = {
     connected: Boolean(mcpInspection?.ok),
     requiresSarvamSso: !liveState?.mcpAuth?.connected || Boolean(mcpInspection?.requiresSarvamSso),
-    appId: agent.sarvamAppId || liveState?.summary?.appId || config.samvaadExpectedAppId || '',
+    appId,
     officialPhoneNumber: OFFICIAL_SARVAM_PHONE_NUMBER,
     deploymentVersion: liveState?.summary?.appVersion ?? null,
     draftVersionNumber: mcpInspection?.liveState?.draftVersionNumber ?? null,
@@ -3473,7 +3525,7 @@ export async function getHumanTransferState({ store, config, agentId }) {
     error: mcpInspection && !mcpInspection.ok ? (mcpInspection.error || '') : ''
   };
 
-  if (sarvamStatus.draftConfigured && sarvamStatus.draftDestination && (!localCfg.executivePhone || !localCfg.enabled)) {
+  if (!localCfg.updatedAt && sarvamStatus.draftConfigured && sarvamStatus.draftDestination && (!localCfg.executivePhone || !localCfg.enabled)) {
     localCfg.enabled = true;
     localCfg.executivePhone = sarvamStatus.draftDestination;
   }
@@ -3584,11 +3636,13 @@ export async function updateHumanTransferSettings({ store, config, agentId, patc
     for (const v of versions) {
       if (['local_draft', 'synced_draft'].includes(v.lifecycleStatus)) {
         await store.updateScriptVersion(v.versionId, {
+          lifecycleStatus: 'local_draft',
           editedConfig: {
             ...(v.editedConfig || {}),
+            explicitTransferDisable: !savedConfig.enabled,
             humanTransferConfig: savedConfig
           }
-        }).catch(() => {});
+        }, { expectedRevision: v.revision });
       }
     }
   }
@@ -3645,13 +3699,15 @@ export async function syncHumanTransferWithSarvam({
   });
 
   if (!syncResult.ok) {
-    await store.updateAgent(agent.agentId, {
-      humanTransferConfig: {
-        ...transferCfg,
-        syncStatus: 'manual_sarvam_update_required',
-        lastSyncError: syncResult.error || 'Sarvam draft sync failed.'
-      }
-    });
+    if (!dryRun) {
+      await store.updateAgent(agent.agentId, {
+        humanTransferConfig: {
+          ...transferCfg,
+          syncStatus: 'manual_sarvam_update_required',
+          lastSyncError: syncResult.error || 'Sarvam draft sync failed.'
+        }
+      });
+    }
     const state = await getHumanTransferState({ store, config, agentId: agent.agentId });
     return {
       ok: false,
@@ -3663,12 +3719,10 @@ export async function syncHumanTransferWithSarvam({
     };
   }
 
+  const dv = syncResult.draftVerification || {};
+  const verifiedSynced = dv.callTransferMatched === true &&
+    (!transferCfg.enabled || (dv.callTransferToolMatched === true && dv.callTransferPromptReferenceMatched === true));
   if (!dryRun) {
-    const dv = syncResult.draftVerification || {};
-    const verifiedSynced =
-      dv.callTransferMatched === true &&
-      (!transferCfg.enabled || (dv.callTransferToolMatched === true && dv.callTransferPromptReferenceMatched === true));
-
     const nextConfig = {
       ...transferCfg,
       syncStatus: verifiedSynced ? 'synced_to_sarvam' : 'manual_sarvam_update_required',
@@ -3685,11 +3739,12 @@ export async function syncHumanTransferWithSarvam({
       for (const v of versions) {
         if (['local_draft', 'synced_draft'].includes(v.lifecycleStatus)) {
           await store.updateScriptVersion(v.versionId, {
+            lifecycleStatus: 'local_draft',
             editedConfig: {
               ...(v.editedConfig || {}),
               humanTransferConfig: nextConfig
             }
-          }).catch(() => {});
+          }, { expectedRevision: v.revision });
         }
       }
     }
@@ -3703,8 +3758,9 @@ export async function syncHumanTransferWithSarvam({
 
   const state = await getHumanTransferState({ store, config, agentId: agent.agentId });
   return {
-    ok: true,
-    synced: Boolean(syncResult.synced && syncResult.draftVerification?.verified),
+    ok: dryRun || verifiedSynced,
+    synced: !dryRun && verifiedSynced,
+    ...(!dryRun && !verifiedSynced ? { error: 'Sarvam did not confirm the forwarding destination, native tool and prompt on draft readback.' } : {}),
     dryRun: Boolean(dryRun),
     draftVerification: syncResult.draftVerification,
     preservedSummary: syncResult.preservedSummary,
@@ -4115,7 +4171,7 @@ export async function getAgentPronunciationsState({
     throw createLifecycleError('AI agent not found.', 404, 'AGENT_NOT_FOUND');
   }
   const pronunciations = resolveAgentPronunciations(agent.pronunciations);
-  const appId = agent.sarvamAppId || config.samvaadExpectedAppId || 'm2wRealtyag-7f5317ef-b9aa';
+  const appId = config.samvaadExpectedAppId || agent.sarvamAppId || 'm2wRealtyag-7f5317ef-b9aa';
 
   let remote = null;
   if (includeRemote) {
@@ -4189,13 +4245,14 @@ export async function saveAgentPronunciations({
     (v) => v.lifecycleStatus === 'local_draft' || v.lifecycleStatus === 'synced_draft'
   );
   await Promise.all(
-    editableDrafts.map((draft) =>
+    editableDrafts.filter((draft) => !arePronunciationsEqual(draft.editedConfig?.pronunciations, normalized)).map((draft) =>
       store.updateScriptVersion(draft.versionId, {
+        lifecycleStatus: 'local_draft',
         editedConfig: {
           ...(draft.editedConfig || {}),
           pronunciations: normalized
         }
-      })
+      }, { expectedRevision: draft.revision })
     )
   );
 
@@ -4232,7 +4289,7 @@ export async function syncAgentPronunciationsToSarvam({
   }
 
   let savedState = null;
-  if (pronunciations !== null && pronunciations !== undefined) {
+  if (!dryRun && pronunciations !== null && pronunciations !== undefined) {
     savedState = await saveAgentPronunciations({
       store,
       config,
@@ -4247,8 +4304,8 @@ export async function syncAgentPronunciationsToSarvam({
     throw createLifecycleError('AI agent not found.', 404, 'AGENT_NOT_FOUND');
   }
 
-  const targetPronunciations = resolveAgentPronunciations(agent.pronunciations);
-  const appId = agent.sarvamAppId || config.samvaadExpectedAppId || 'm2wRealtyag-7f5317ef-b9aa';
+  const targetPronunciations = resolveAgentPronunciations(pronunciations ?? agent.pronunciations);
+  const appId = config.samvaadExpectedAppId || agent.sarvamAppId || 'm2wRealtyag-7f5317ef-b9aa';
   const syncRes = await syncPronunciationsViaSarvamMcp({
     config,
     store,
