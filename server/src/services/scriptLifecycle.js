@@ -2979,6 +2979,31 @@ export async function deployApprovedVersion({
     );
   }
 
+  // Human call forwarding must be executable on the version being switched live; otherwise the assistant
+  // announces a transfer and the call ends. Snapshot fields are null when Sarvam did not return them (skip then).
+  const transferWanted = !(versionDoc.editedConfig?.explicitTransferDisable || versionDoc.explicitTransferDisable) &&
+    Boolean(
+      (versionDoc.editedConfig?.humanTransferConfig ?? agent.humanTransferConfig)?.enabled
+    );
+  if (transferWanted) {
+    const tState = targetRuntimeInspection?.liveState || {};
+    const transferMissing = [];
+    if (tState.liveCallTransfer !== null && tState.liveCallTransfer !== undefined &&
+      !Boolean(tState.liveCallTransfer?.configured ?? tState.liveCallTransfer?.enabled)) {
+      transferMissing.push('call transfer destination is not configured');
+    }
+    if (tState.liveHasNativeCallTransferTool === false) transferMissing.push('the native call_transfer tool is not bound');
+    if (tState.livePromptHasCallTransfer === false) transferMissing.push('the prompt has no call tool:call_transfer step');
+    if (transferMissing.length > 0) {
+      throw createLifecycleError(
+        `Call forwarding is enabled in the CRM but Sarvam v${targetAppVer} cannot execute it (${transferMissing.join('; ')}). Going live would end the call when a customer asks for a human. Sync Human Call Transfer to the Sarvam draft, commit a new version, and publish again.`,
+        409,
+        'CALL_TRANSFER_NOT_READY_ON_TARGET',
+        { callTransferReadiness: { targetAppVersion: targetAppVer, missing: transferMissing } }
+      );
+    }
+  }
+
   const voiceKey = config.samvaadApiKey || config.sarvamAnalyticsApiKey;
   if (!voiceKey || !config.sarvamOrgId || !config.sarvamWorkspaceId || !config.samvaadExpectedDeploymentId) {
     throw createLifecycleError('Missing Sarvam Voice Agents workspace credentials for deployment.', 503, 'SARVAM_CREDENTIALS_MISSING');

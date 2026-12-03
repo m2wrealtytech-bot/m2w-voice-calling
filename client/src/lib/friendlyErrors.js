@@ -647,6 +647,15 @@ export function humanizeError(err) {
     };
   }
 
+  if (code === 'CALL_TRANSFER_NOT_READY_ON_TARGET') {
+    return {
+      title: 'Call Forwarding Not Ready on Sarvam',
+      message: rawMessage || 'Call forwarding is enabled but the Sarvam version to go live cannot execute it.',
+      actionHint: 'Open Human Call Transfer, sync it to the Sarvam draft, then Publish Changes again.',
+      technicalDetail: rawMessage
+    };
+  }
+
   if (
     code === 'CRM_SCRIPT_NOT_PUBLISHED' ||
     code === 'CRM_SCRIPT_NOT_CURRENT' ||
