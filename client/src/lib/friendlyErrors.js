@@ -442,6 +442,18 @@ export function humanizeError(err) {
   const status = Number(err?.status || 0);
   const lower = rawMessage.toLowerCase();
 
+  if (
+    lower.includes('no redirect_uri may be registered') ||
+    (lower.includes('redirect_uri') && lower.includes('allow-list'))
+  ) {
+    return {
+      title: 'Sarvam OAuth callback needs allowlisting',
+      message: 'Sarvam rejected the production sign-in callback before login. No agent or phone deployment was changed.',
+      actionHint: 'Ask Sarvam to allowlist the exact callback URI shown in Technical Details, then reconnect the correct workspace.',
+      technicalDetail: rawMessage
+    };
+  }
+
   if (code === 'SARVAM_OAUTH_EXPIRED' || err?.payload?.expired) {
     return {
       title: 'Sarvam login session expired',
