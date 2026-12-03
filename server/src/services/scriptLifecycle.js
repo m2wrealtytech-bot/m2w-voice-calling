@@ -3549,6 +3549,20 @@ export async function updateHumanTransferSettings({ store, config, agentId, patc
     );
   }
 
+  const callingNumber = String(config?.sarvamAgentPhoneNumber || config?.samvaadPhoneNumber || '+917971414478').replace(/\D/g, '').slice(-10);
+  if (
+    mergedNext.enabled &&
+    mergedNext.destinationType === 'phone' &&
+    callingNumber &&
+    String(mergedNext.executivePhone || '').replace(/\D/g, '').slice(-10) === callingNumber
+  ) {
+    throw createLifecycleError(
+      'The executive forwarding number cannot be the AI calling number itself. Enter the real phone that should ring when a customer asks for a human (and not the phone you are testing from).',
+      400,
+      'TRANSFER_DESTINATION_IS_CALLING_NUMBER'
+    );
+  }
+
   const now = new Date().toISOString();
   const savedConfig = {
     ...mergedNext,
