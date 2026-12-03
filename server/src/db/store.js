@@ -1329,6 +1329,26 @@ export async function createDataStore(config, options = {}) {
     async updateUser(userId, patch) {
       return usersCol.update(userId, patch);
     },
+    async consumeAdminPasswordResetToken(tokenHash) {
+      if (mode !== 'mongodb' || !tokenHash) return false;
+      try {
+        const consumed = await Models.AdminResetState.findOneAndUpdate(
+          { key: 'admin-password-reset', consumedTokenHash: { $ne: tokenHash } },
+          {
+            $set: {
+              key: 'admin-password-reset',
+              consumedTokenHash: tokenHash,
+              consumedAt: nowIso()
+            }
+          },
+          { upsert: true, new: true, setDefaultsOnInsert: true }
+        ).lean();
+        return Boolean(consumed);
+      } catch (err) {
+        if (err?.code === 11000) return false;
+        throw err;
+      }
+    },
 
     // Agents
     async listAgents() {

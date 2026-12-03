@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import crypto, { randomUUID } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { requireAuth, requireRole, signAuthToken, validateZod } from '../middleware/auth.js';
-import { createUserSchema, loginAuthSchema, setupAuthSchema, updateUserSchema } from '../validation/schemas.js';
+import { adminPasswordResetSchema, createUserSchema, loginAuthSchema, setupAuthSchema, updateUserSchema } from '../validation/schemas.js';
 
 function timingSafeMatch(a = '', b = '') {
   const bufA = Buffer.from(String(a || ''), 'utf8');
@@ -21,6 +21,23 @@ export function createAuthRouter({ config, store }) {
     legacyHeaders: false,
     message: { error: 'Too many authentication attempts. Please wait a few minutes and try again.', code: 'AUTH_RATE_LIMITED' }
   });
+  const adminPasswordResetLimiter = rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 5,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: 'Too many reset attempts. Please wait and try again.', code: 'ADMIN_RESET_RATE_LIMITED' }
+  });
+  const getAdminResetAvailability = () => {
+    const expiresAt = Date.parse(config.adminPasswordResetExpiresAt || '');
+    return Boolean(
+      config.isProd &&
+      String(config.adminPasswordResetToken || '').length >= 32 &&
+      config.initialAdminEmail &&
+      Number.isFinite(expiresAt) &&
+      expiresAt > Date.now()
+    );
+  };
 
   router.get('/status', async (_req, res) => {
     const userCount = await store.countUsers();
@@ -31,6 +48,45 @@ export function createAuthRouter({ config, store }) {
       setupRequiresToken: Boolean(config.isProd && config.adminSetupToken),
       mode: config.nodeEnv
     });
+  });
+
+  router.get('/admin-reset/status', (_req, res) => {
+    const enabled = getAdminResetAvailability();
+    return res.json({ enabled, adminEmail: enabled ? config.initialAdminEmail : '' });
+  });
+
+  router.post('/admin-reset', adminPasswordResetLimiter, validateZod(adminPasswordResetSchema), async (req, res) => {
+    if (!getAdminResetAvailability()) {
+      return res.status(410).json({ error: 'This one-time administrator reset has expired or is unavailable.' });
+    }
+    if (store.getMode?.() !== 'mongodb') {
+      return res.status(503).json({ error: 'Administrator password reset requires the verified production database.' });
+    }
+
+    const providedToken = String(req.headers['x-admin-password-reset-token'] || '').trim();
+    if (!timingSafeMatch(providedToken, config.adminPasswordResetToken)) {
+      return res.status(401).json({ error: 'This one-time reset link is invalid or expired.' });
+    }
+
+    const email = String(config.initialAdminEmail || '').trim().toLowerCase();
+    const user = await store.findUserByEmail(email);
+    if (!user || user.role !== 'admin') {
+      return res.status(404).json({ error: 'The configured administrator account was not found.' });
+    }
+    if (await bcrypt.compare(req.validated.password, user.passwordHash)) {
+      return res.status(400).json({ error: 'Choose a new password that has not been used for this account.' });
+    }
+
+    const tokenHash = crypto.createHash('sha256').update(config.adminPasswordResetToken).digest('hex');
+    const consumed = await store.consumeAdminPasswordResetToken(tokenHash);
+    if (!consumed) {
+      return res.status(410).json({ error: 'This one-time administrator reset has already been used.' });
+    }
+
+    const passwordHash = await bcrypt.hash(req.validated.password, 12);
+    const updated = await store.updateUser(user.userId, { passwordHash });
+    if (!updated) return res.status(500).json({ error: 'The administrator password could not be updated.' });
+    return res.json({ ok: true });
   });
 
   router.post('/setup', authRateLimiter, validateZod(setupAuthSchema), async (req, res) => {

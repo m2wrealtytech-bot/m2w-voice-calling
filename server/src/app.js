@@ -51,6 +51,7 @@ export function createApp({ config, store, queueManager }) {
       'Content-Type',
       'Authorization',
       'X-Admin-Setup-Token',
+      'X-Admin-Password-Reset-Token',
       'X-M2W-Signature',
       'X-M2W-Event',
       'X-M2W-Timestamp',

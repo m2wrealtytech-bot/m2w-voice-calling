@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AudioLines, KeyRound, ShieldCheck, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { apiFetch, setToken } from '../lib/api.js';
 import { StatusNotice } from './UI.jsx';
 
@@ -135,6 +136,12 @@ export default function AuthGate({ authStatus, onAuthenticated }) {
             {busy ? 'Authenticating...' : isSetupFlow ? 'Create Admin & Continue' : 'Sign In'}
           </button>
         </form>
+
+        <div className="mt-4 text-center">
+          <Link to="/admin-password-reset" className="text-xs font-medium text-teal-700 hover:text-teal-800 dark:text-teal-300 dark:hover:text-teal-200">
+            Have a one-time admin reset link?
+          </Link>
+        </div>
 
         {allowDevAuth && (
           <div className="mt-5 pt-5 border-t border-slate-200 dark:border-slate-800">

@@ -112,6 +112,8 @@ export function loadConfig() {
     initialAdminPassword: trim(process.env.INITIAL_ADMIN_PASSWORD),
     adminSetupToken: trim(process.env.ADMIN_SETUP_TOKEN),
     disablePublicSetup: trim(process.env.DISABLE_PUBLIC_SETUP) === 'true',
+    adminPasswordResetToken: trim(process.env.ADMIN_PASSWORD_RESET_TOKEN),
+    adminPasswordResetExpiresAt: trim(process.env.ADMIN_PASSWORD_RESET_EXPIRES_AT),
     samvaadExpectedAppId: trim(process.env.SARVAM_SAMVAAD_APP_ID) || trim(process.env.SAMVAAD_APP_ID),
     samvaadExpectedDeploymentId: trim(process.env.SARVAM_SAMVAAD_DEPLOYMENT_ID) || trim(process.env.SAMVAAD_DEPLOYMENT_ID),
     sarvamAppVersion: (() => {

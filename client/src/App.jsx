@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useRef, useState } from 'react';
-import { BrowserRouter, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -30,6 +30,7 @@ import {
   X
 } from 'lucide-react';
 import AuthGate from './components/AuthGate.jsx';
+import AdminPasswordResetGate from './components/AdminPasswordResetGate.jsx';
 import { LoadingState } from './components/UI.jsx';
 import { apiFetch, getToken, setToken, setUnauthorizedHandler } from './lib/api.js';
 import { formatRoleLabel } from './lib/friendlyErrors.js';
@@ -98,6 +99,7 @@ function NavItemRow({ item, onClick }) {
 
 function AppShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('m2w_theme') === 'dark');
   const [preferredMode, setPreferredMode] = useState(() => (
     localStorage.getItem('m2w_ui_mode') === 'advanced' ? 'advanced' : 'simple'
@@ -242,6 +244,10 @@ function AppShell() {
         <LoadingState label="Initializing M2W Realty AI Calling Studio..." />
       </div>
     );
+  }
+
+  if (location.pathname === '/admin-password-reset') {
+    return <AdminPasswordResetGate />;
   }
 
   if (bootError && !authStatus) {

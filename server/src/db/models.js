@@ -486,6 +486,12 @@ const PlatformSettingsSchema = new Schema({
   privacyNotice: { type: String, default: '' }
 }, { timestamps: true });
 
+const AdminResetStateSchema = new Schema({
+  key: { type: String, required: true, unique: true, default: 'admin-password-reset' },
+  consumedTokenHash: { type: String, default: '' },
+  consumedAt: { type: String, default: '' }
+}, { timestamps: true });
+
 const ActivityLogSchema = new Schema({
   activityId: { type: String, required: true, unique: true },
   type: { type: String, required: true },
@@ -759,6 +765,7 @@ export const Models = {
   Campaign: mongoose.models.Campaign || mongoose.model('Campaign', CampaignSchema),
   CampaignQueueItem: mongoose.models.CampaignQueueItem || mongoose.model('CampaignQueueItem', CampaignQueueItemSchema),
   PlatformSettings: mongoose.models.PlatformSettings || mongoose.model('PlatformSettings', PlatformSettingsSchema),
+  AdminResetState: mongoose.models.AdminResetState || mongoose.model('AdminResetState', AdminResetStateSchema),
   ActivityLog: mongoose.models.ActivityLog || mongoose.model('ActivityLog', ActivityLogSchema),
   PromptProposal: mongoose.models.PromptProposal || mongoose.model('PromptProposal', PromptProposalSchema),
   CallTransfer: mongoose.models.CallTransfer || mongoose.model('CallTransfer', CallTransferSchema)
