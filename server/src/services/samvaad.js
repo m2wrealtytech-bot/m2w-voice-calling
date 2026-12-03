@@ -4296,13 +4296,11 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
   lines.push('Only share project claims that appear in CURRENT VERIFIED BAMBORA FARMS FACTS. The saved script remains the source for conversation style and workflow; verified CRM facts control factual claims. If this revision or its content is unavailable, do not use an older script.');
   appendScriptSection(lines, 'BRAND PRONUNCIATION', 'M2W = एम टू डब्ल्यू; M2W Realty = एम टू डब्ल्यू रियल्टी (never say एम दो डब्ल्यू).');
   appendScriptSection(lines, 'HUMAN TRANSFER / CALL FORWARDING TOOL RULE (HIGHEST PRIORITY)', [
-    'If the customer asks for call forwarding, a call transfer, a human, senior, manager or executive (in Hindi, Hinglish or English, e.g. "call forward karo", "senior se baat karao", "transfer my call"), first speak one short polite Hindi/Hinglish sentence ("Ji bilkul, main aapki call hamare senior executive se connect kar rahi hoon. Ek pal.") and immediately invoke the call_transfer tool using its already configured destination.',
-    'Never use end_interaction (or any hang-up / end-call action) to forward or transfer a call, and never end the call just because the customer asked for a human. Do not continue sales qualification before transferring.',
-    'Only if the call_transfer tool is unavailable or the transfer fails or is unanswered: do not claim the customer was connected, apologise briefly, offer a human callback, note their preferred time, and keep the call open until they agree to end it.'
+    'When the caller asks for call forwarding, transfer, senior, manager, or human: speak "Ji bilkul, main aapki call hamare senior executive se connect kar rahi hoon. Ek pal." and immediately invoke call_transfer. Never force qualification before transferring and never use end_interaction to transfer.',
+    'If transfer fails or is unanswered: never claim connected; apologize politely and offer a callback.'
   ]);
-  appendScriptSection(lines, 'CONVERSATION RULES', edited.conversationRules, promptText);
-  appendScriptSection(lines, 'CONVERSATION OBJECTIVES', edited.objectives, promptText);
   appendScriptSection(lines, 'SAVED PROJECT SCRIPT / SALES PITCH', edited.salesPitch, promptText);
+  appendScriptSection(lines, 'CONVERSATION RULES', edited.conversationRules, promptText);
   appendScriptSection(lines, 'CUSTOMER QUALIFICATION QUESTIONS', edited.discoveryQuestions, promptText);
   appendScriptSection(lines, 'FAQS', (edited.faqs || []).map((faq) => `Q: ${faq?.question || ''}\nA: ${faq?.answer || ''}`));
   appendScriptSection(lines, 'OBJECTION HANDLING', edited.objectionHandling, promptText);
@@ -4312,18 +4310,14 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
   appendScriptSection(lines, 'SAVED FORWARDING INSTRUCTIONS', edited.forwardingInstructions, promptText);
   appendScriptSection(lines, 'CALL CLOSING', edited.closing, promptText);
   appendScriptSection(lines, 'SAVED CRM PROJECT NOTES', edited.knowledgeNotes, promptText);
+  appendScriptSection(lines, 'CONVERSATION OBJECTIVES', edited.objectives, promptText);
   const transfer = edited.humanTransferConfig && typeof edited.humanTransferConfig === 'object'
     ? edited.humanTransferConfig
     : null;
   if (transfer) {
     appendScriptSection(lines, 'CRM HUMAN-FORWARDING CONFIGURATION', [
-      `Forwarding enabled: ${Boolean(transfer.enabled)}`,
-      `Forwarding triggers: ${(Array.isArray(transfer.triggers) ? transfer.triggers : []).join(', ') || 'none saved'}`,
-      `Executive name: ${String(transfer.executiveName || '').trim()}`,
-      `Availability: ${String(transfer.availabilityHours || '').trim()}`,
-      `Transfer mode: ${String(transfer.transferMode || '').trim()}`,
-      `Unanswered behavior: ${String(transfer.unansweredBehavior || '').trim()}`,
-      `Callback option: ${String(transfer.callbackOption || '').trim()}`
+      `Enabled: ${Boolean(transfer.enabled)} | Mode: ${String(transfer.transferMode || 'blind').trim()} | Executive: ${String(transfer.executiveName || '').trim()} | Hours: ${String(transfer.availabilityHours || '').trim()}`,
+      `Triggers: ${(Array.isArray(transfer.triggers) ? transfer.triggers : []).join(', ') || 'none saved'} | Unanswered: ${String(transfer.unansweredBehavior || '').trim()} | Callback: ${String(transfer.callbackOption || '').trim()}`
     ]);
   }
   appendScriptSection(lines, 'BAMBORA FARMS SCRIPT / CONVERSATION INSTRUCTIONS', edited.systemPrompt);

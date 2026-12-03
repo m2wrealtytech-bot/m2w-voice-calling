@@ -8,6 +8,7 @@ import {
   buildPublishedCrmScriptRuntimeContext,
   lookupCustomerMemoryOnStart
 } from '../src/services/samvaad.js';
+import { saveLocalDraftVersion } from '../src/services/scriptLifecycle.js';
 import { assessCallTransferFromPayload } from '../src/services/callTransfer.js';
 import { computeCanonicalScriptChecksum } from '../src/utils/scriptChecksum.js';
 
@@ -106,6 +107,35 @@ test('store self-heals isDefault=true for agent-bambora-sales when no agent is m
     assert.equal(bambora?.isDefault, true);
     const direct = await store.getAgent('agent-bambora-sales');
     assert.equal(direct?.isDefault, true);
+  } finally {
+    await store.close();
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('saving a systemPrompt with ## MAIN SALES SCRIPT preserves that section even when salesPitch is empty', async () => {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'm2w-keep-sales-script-'));
+  const store = await createDataStore(
+    { nodeEnv: 'test', isProd: false, mongodbUri: '', skipSampleSeed: true },
+    { dataFilePath: path.join(tempDir, 'db.json'), forceLocalStore: true, skipSampleSeed: true }
+  );
+  try {
+    const saved = await saveLocalDraftVersion({
+      store,
+      config: { nodeEnv: 'test', samvaadExpectedAppId: 'test-app', samvaadExpectedDeploymentId: 'test-dep' },
+      agentId: 'agent-bambora-sales',
+      input: {
+        label: 'preserve-main-sales-script',
+        editedConfig: {
+          inboundGreeting: 'Hello, एम टू डब्ल्यू रियल्टी mein swagat hai.',
+          outboundGreeting: 'Hello {{user_name}}, एम टू डब्ल्यू रियल्टी se baat kar rahi hoon.',
+          salesPitch: '',
+          systemPrompt: 'You are Geetakshi.\n\n## MAIN SALES SCRIPT\nAsk about Bambora Farms purpose and budget one question at a time.\n\n### BRAND PRONUNCIATION\nM2W Realty = एम टू डब्ल्यू रियल्टी.'
+        }
+      }
+    });
+    assert.match(saved.editedConfig.systemPrompt, /## MAIN SALES SCRIPT/);
+    assert.match(saved.editedConfig.systemPrompt, /Ask about Bambora Farms purpose and budget/);
   } finally {
     await store.close();
     await fs.rm(tempDir, { recursive: true, force: true });

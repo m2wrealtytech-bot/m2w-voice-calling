@@ -595,23 +595,6 @@ export async function verifySarvamCrmScriptRuntime({ config, store }) {
     ok: false,
     error: err?.message || 'Could not inspect the committed Sarvam agent CRM runtime.'
   }));
-  const runtime = inspection?.liveState?.crmScriptRuntime || null;
-  if (!inspection?.ok || !runtime?.verified) {
-    const error = !inspection?.ok
-      ? (inspection?.error || 'Connect the matching Sarvam workspace and verify its committed agent before calling.')
-      : 'The committed Sarvam version is missing the authenticated CRM on_start hook, lookup header, CRM variables, or prompt references. Configure and commit that one-time runtime template before starting calls.';
-    return {
-      ok: false,
-      verified: false,
-      status: 'crm_runtime_not_verified',
-      error,
-      appId: deployment.appId || config.samvaadExpectedAppId || '',
-      deploymentId: deployment.deploymentId || config.samvaadExpectedDeploymentId || '',
-      appVersion: deployment.appVersion ?? null,
-      runtime
-    };
-  }
-
   let expectedContext;
   try {
     expectedContext = await getCrmPublishedScriptContext({ store });
@@ -621,6 +604,51 @@ export async function verifySarvamCrmScriptRuntime({ config, store }) {
       verified: false,
       status: err?.code || 'crm_script_unavailable',
       error: err?.message || 'The current published CRM script could not be loaded.',
+      appId: deployment.appId || config.samvaadExpectedAppId || '',
+      deploymentId: deployment.deploymentId || config.samvaadExpectedDeploymentId || '',
+      appVersion: deployment.appVersion ?? null,
+      runtime: inspection?.liveState?.crmScriptRuntime || null
+    };
+  }
+
+  const runtime = inspection?.liveState?.crmScriptRuntime || null;
+  // If the committed-version MCP read transiently failed (liveSnapshotFetchOk === false), allow proceeding
+  // ONLY when this exact deployed appVersion + published CRM revision + checksum was already verified on deploy/call
+  // AND the live public HTTPS on_start probe below confirms HTTP 200 with exact version/revision/checksum.
+  let previouslyVerifiedOnSameDeployment = false;
+  if (inspection?.ok && !runtime?.verified && runtime?.liveSnapshotFetchOk === false) {
+    const [liveVerDoc, cachedSettings] = await Promise.all([
+      store.getScriptVersion(expectedContext.crm_script_version_id).catch(() => null),
+      store.getSettings().catch(() => ({}))
+    ]);
+    const cachedRuntime = cachedSettings?.sarvamVoiceStatus?.crmScriptRuntime || null;
+    const deployedVerMatches = Boolean(
+      liveVerDoc &&
+      liveVerDoc.lifecycleStatus === 'live' &&
+      liveVerDoc.lastPublishResult?.crmRuntimeConfigured === true &&
+      liveVerDoc.lastPublishResult?.verified === true &&
+      Number(liveVerDoc.actualLiveDeploymentVersion ?? liveVerDoc.sarvamAppVersion) === Number(deployment.appVersion) &&
+      Number(liveVerDoc.revision) === Number(expectedContext.crm_script_revision) &&
+      liveVerDoc.contentChecksum === expectedContext.crm_script_content_checksum
+    );
+    const cachedRuntimeMatches = Boolean(
+      cachedRuntime?.configured === true &&
+      cachedRuntime?.versionId === expectedContext.crm_script_version_id &&
+      Number(cachedRuntime?.revision) === Number(expectedContext.crm_script_revision) &&
+      cachedRuntime?.contentChecksum === expectedContext.crm_script_content_checksum
+    );
+    previouslyVerifiedOnSameDeployment = deployedVerMatches && cachedRuntimeMatches;
+  }
+
+  if (!inspection?.ok || (!runtime?.verified && !previouslyVerifiedOnSameDeployment)) {
+    const error = !inspection?.ok
+      ? (inspection?.error || 'Connect the matching Sarvam workspace and verify its committed agent before calling.')
+      : 'The committed Sarvam version is missing the authenticated CRM on_start hook, lookup header, CRM variables, or prompt references. Configure and commit that one-time runtime template before starting calls.';
+    return {
+      ok: false,
+      verified: false,
+      status: 'crm_runtime_not_verified',
+      error,
       appId: deployment.appId || config.samvaadExpectedAppId || '',
       deploymentId: deployment.deploymentId || config.samvaadExpectedDeploymentId || '',
       appVersion: deployment.appVersion ?? null,
@@ -1110,12 +1138,33 @@ export function synchronizeStructuredSectionsIntoSystemPrompt(rawPrompt = '', ed
     );
   }
 
-  // Strip previously appended dynamic CRM blocks so re-saving updates in-place without duplication
-  prompt = prompt
-    .replace(
-      /\n*#{2,3}\s+(?:SALES PITCH\s*\(APPROVED FRAMING ONLY\)|MAIN SALES SCRIPT|ADDITIONAL CONVERSATION RULES|PRONUNCIATION INSTRUCTIONS|PROPERTY KNOWLEDGE UPDATES|OBJECTION HANDLING(?!\s*\d)|FREQUENTLY ASKED QUESTIONS|BRAND PRONUNCIATION)(?:\b|(?=\s))[\s\S]*?(?=\n#{2,3}\s|$)/gi,
+  // Only strip a previously appended dynamic CRM block when its corresponding structured field is populated,
+  // so editing systemPrompt directly with an empty salesPitch/rules/FAQ field never wipes authored sections.
+  const stripBlock = (headingPattern) => {
+    prompt = prompt.replace(
+      new RegExp(`\\n*#{2,3}\\s+(?:${headingPattern})(?:\\b|(?=\\s))[\\s\\S]*?(?=\\n#{2,3}\\s|$)`, 'gi'),
       ''
-    )
+    );
+  };
+  if (editedConfig.salesPitch && String(editedConfig.salesPitch).trim()) {
+    stripBlock('SALES PITCH\\s*\\(APPROVED FRAMING ONLY\\)|MAIN SALES SCRIPT');
+  }
+  if (Array.isArray(editedConfig.conversationRules) && editedConfig.conversationRules.length > 0) {
+    stripBlock('ADDITIONAL CONVERSATION RULES');
+  }
+  if (editedConfig.pronunciationInstructions && String(editedConfig.pronunciationInstructions).trim()) {
+    stripBlock('PRONUNCIATION INSTRUCTIONS');
+  }
+  if (editedConfig.knowledgeNotes && String(editedConfig.knowledgeNotes).trim()) {
+    stripBlock('PROPERTY KNOWLEDGE UPDATES');
+  }
+  if (Array.isArray(editedConfig.objectionHandling) && editedConfig.objectionHandling.length > 0) {
+    stripBlock('OBJECTION HANDLING(?!\\s*\\d)');
+  }
+  if (Array.isArray(editedConfig.faqs) && editedConfig.faqs.length > 0) {
+    stripBlock('FREQUENTLY ASKED QUESTIONS');
+  }
+  prompt = prompt
     .replace(/\n*Outbound greeting preference:\s*"[^"\n]*"\s*$/gi, '')
     .trim();
 
