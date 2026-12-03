@@ -131,6 +131,8 @@ export default function OutboundCallsPage({ telephonyStatus, uiMode = 'simple', 
 
   const canAttemptCall = Boolean(
     telephony?.outboundReady &&
+    telephony?.publicWebhook?.ok &&
+    telephony?.crmRuntime?.configured &&
     targetPhone &&
     consentConfirmed &&
     !leadIsDnc &&

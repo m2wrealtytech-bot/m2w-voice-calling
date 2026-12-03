@@ -36,6 +36,7 @@ The seven requested variable names are present in the Railway `server` service, 
 
 - Commit `786e4381` (`Fix Sarvam OAuth callback with loopback relay`) was pushed to `origin/main`.
 - The commit separates webhook and OAuth callback configuration, adds the fixed local relay and UI flow, adds relay/OAuth tests, and updates deployment guidance.
+- A follow-up UI gate now keeps the Call Now confirmation closed unless the Sarvam line, public webhook, and CRM on_start runtime are all verified. The Railway call endpoint already fails closed on a missing CRM runtime.
 - Local MongoDB snapshots and backup JSON files were removed from the current Git tree and added to ignore rules. Their local copies were retained.
 - Older public Git history still contains historical backup files with credential-related fields. This commit removes them from the current tree but does not rewrite published history. Scrubbing old history requires an explicitly approved force-push; rotate any historical credential that may still be active.
 
@@ -46,6 +47,8 @@ The seven requested variable names are present in the Railway `server` service, 
 - `npm run build -w client -- --outDir /tmp/m2w-client-build --emptyOutDir`: passed.
 - New OAuth relay tests: 4 passed.
 - Full test suite: 88 passed, 8 failed. The same 8 tests also failed against the pre-change baseline, so these failures are not introduced by commit `786e4381`.
+- Client production build passed after the outbound button gate change; the existing large-bundle warning remains.
+- The server regression test `Sarvam Voice Agents can verify while Instant Outbound fails closed without CRM on_start verification` passed.
 - Production frontend: HTTP 200; the deployed asset includes the relay UI.
 - Railway `/health`, `/ready`, and `/api/health`: HTTP 200; MongoDB verified with read/write checks.
 - Sarvam publishing preparation: stopped at workspace verification because the currently authorized workspace cannot see the required agent. Quality checks and publish approval were not reached.
