@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { Models as DefaultModels } from './models.js';
 import { createSeedData } from './seedData.js';
 import { normalizePhoneNumber } from '../utils/phone.js';
+import { computeCanonicalScriptChecksum } from '../utils/scriptChecksum.js';
 import { normalizePronunciationsMap, resolveAgentPronunciations } from '../utils/pronunciations.js';
 import {
   assessAppointmentDate,
@@ -2507,7 +2508,7 @@ export async function createDataStore(config, options = {}) {
         if (concurrencyOptions?.expectedRevision !== undefined && concurrencyOptions?.expectedRevision !== null && concurrencyOptions?.expectedRevision !== '') {
           filter.revision = Number(concurrencyOptions.expectedRevision);
         }
-        const updatedDoc = stripMongoMeta(
+        let updatedDoc = stripMongoMeta(
           await Models.AgentScriptVersion.findOneAndUpdate(
             filter,
             { ...patch, revision: nextRevision, updatedAt: ts },
@@ -2518,6 +2519,21 @@ export async function createDataStore(config, options = {}) {
           const latest = await scriptVersionsCol.get(versionId);
           checkConcurrency(latest);
           return null;
+        }
+        // Keep the content seal in step with the persisted content (sync/transfer/pronunciation
+        // metadata updates change editedConfig after the draft was first saved).
+        if (patch.editedConfig && patch.contentChecksum === undefined) {
+          const resealed = computeCanonicalScriptChecksum(updatedDoc.editedConfig || {}, updatedDoc.approvedPropertyFacts || []);
+          if (resealed !== updatedDoc.contentChecksum) {
+            const fixed = stripMongoMeta(
+              await Models.AgentScriptVersion.findOneAndUpdate(
+                { versionId },
+                { contentChecksum: resealed },
+                { returnDocument: 'after' }
+              ).lean()
+            );
+            if (fixed) updatedDoc = fixed;
+          }
         }
         return updatedDoc;
       }
@@ -2531,6 +2547,12 @@ export async function createDataStore(config, options = {}) {
         revision: nextRevision,
         updatedAt: ts
       };
+      if (patch.editedConfig && patch.contentChecksum === undefined) {
+        state.scriptVersions[idx].contentChecksum = computeCanonicalScriptChecksum(
+          state.scriptVersions[idx].editedConfig || {},
+          state.scriptVersions[idx].approvedPropertyFacts || []
+        );
+      }
       state.pendingMongoSyncIds = [...new Set([...(state.pendingMongoSyncIds || []), versionId])];
       await persistLocal();
       await writeScriptBackupSnapshot('version_updated');

@@ -213,6 +213,33 @@ export function isCrmScriptOnlyChange(previousConfig = {}, nextConfig = {}) {
   return stableScriptJson(withoutCrmManagedFields(previous)) === stableScriptJson(withoutCrmManagedFields(next));
 }
 
+const SEALABLE_STATUSES = ['local_draft', 'synced_draft', 'committed', 'tested'];
+
+/**
+ * Sync/transfer/pronunciation updates can touch editedConfig metadata after a draft was saved, which used to
+ * leave contentChecksum stale and block publishing with a checksum mismatch. Candidates that are not live yet
+ * are re-sealed to their currently stored content. Live/archived revisions are never rewritten.
+ */
+async function resealCandidateChecksumIfDrifted(store, versionDoc, actorInfo = {}) {
+  if (!versionDoc || !SEALABLE_STATUSES.includes(versionDoc.lifecycleStatus)) return versionDoc;
+  if (typeof store?.updateScriptVersion !== 'function') return versionDoc;
+  const recomputed = computeCanonicalScriptChecksum(versionDoc.editedConfig || {}, versionDoc.approvedPropertyFacts || []);
+  if (!recomputed || recomputed === String(versionDoc.contentChecksum || '')) return versionDoc;
+  const updated = await store.updateScriptVersion(versionDoc.versionId, { contentChecksum: recomputed });
+  await recordAuditSafe(store, {
+    agentId: versionDoc.agentId,
+    versionId: versionDoc.versionId,
+    action: 'checksum_resealed',
+    ...actorInfo,
+    previousVersion: `${versionDoc.label} (rev ${versionDoc.revision || 1})`,
+    newVersion: `${versionDoc.label} (rev ${updated?.revision || versionDoc.revision || 1})`,
+    changes: `Content seal refreshed after Sarvam sync metadata update [checksum:${String(versionDoc.contentChecksum || '')} -> ${recomputed}]`,
+    sarvamResponse: null,
+    deploymentVerificationResult: null
+  });
+  return updated || { ...versionDoc, contentChecksum: recomputed };
+}
+
 function actorSummary(actor = null) {
   if (typeof actor === 'string') {
     return { editor: actor || 'Admin', editorEmail: '', editorRole: 'admin' };
@@ -2851,7 +2878,7 @@ export async function deployApprovedVersion({
     );
   }
 
-  const [agent, versionDoc, liveState] = await Promise.all([
+  let [agent, versionDoc, liveState] = await Promise.all([
     store.getAgent(agentId),
     store.getScriptVersion(versionId),
     inspectSarvamLiveState({ config, store })
@@ -2920,6 +2947,7 @@ export async function deployApprovedVersion({
   }
   let bamboraKnowledge = [];
   try {
+    versionDoc = await resealCandidateChecksumIfDrifted(store, versionDoc, actorInfo);
     bamboraKnowledge = await store.listKnowledge('Bambora Farms');
     buildPublishedCrmScriptRuntimeContext({ published: versionDoc, knowledgeItems: bamboraKnowledge });
   } catch (err) {
