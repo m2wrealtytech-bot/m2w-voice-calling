@@ -8,7 +8,7 @@ Checked on 2026-12-03. This report separates verified production checks from rem
 - Railway `/health`, `/ready`, and `/api/health` respond with HTTP 200. The backend reports production mode, MongoDB connected, and verified ping and read/write operations; local storage fallback is off.
 - `/api/health` reports Sarvam and n8n configured, persistent queue mode, zero pending and failed events, and current CRM data sync. This confirms configuration and backend health, not an end-to-end n8n workflow execution.
 - The signed call-webhook credential is configured, but `/api/health` still reports `publicWebhookReady: false` and `crmRuntimeReady: false`.
-- Production Sarvam publishing verification stopped safely: the signed-in Sarvam workspace cannot see the existing Bambora Farms Sales Agent. No duplicate agent was created. Reconnect using the Sarvam workspace that owns that agent, then retry preparation.
+- Sarvam SSO can read the existing Riya agent on the active v7 deployment. The production script audit showed that the saved v49 draft still targeted the retired Sarvam agent and deployment. The draft's two target fields were corrected in Atlas. The script and existing version history were preserved.
 - No agent version was published and no live call was initiated during this verification run.
 - No Railway billing plan or Atlas network-access setting was changed during this work.
 
@@ -16,7 +16,7 @@ Checked on 2026-12-03. This report separates verified production checks from rem
 
 The code used `PUBLIC_WEBHOOK_BASE_URL` for both webhooks and Sarvam's OAuth redirect. That made the provider receive a callback URL that was not registered for OAuth. The webhook URL and OAuth callback are now separate. For hosted sign-in without a provider-allowlisted HTTPS callback, the admin UI can use a local relay bound to `127.0.0.1:4010`; the relay forwards only the OAuth callback parameters to Railway and does not log authorization codes or tokens.
 
-The relay is running on the development computer used for this check. It must remain running during the sign-in flow. The OAuth exchange itself has not yet succeeded because the current Sarvam identity cannot see the existing agent. Sarvam MCP publishing OAuth is separate from the API key used to access the existing runtime agent; the API key does not provide an MCP publishing session.
+The relay must be running on the computer completing a relay sign-in. The current production Sarvam MCP session can read the active agent. Sarvam MCP publishing uses its own SSO session alongside the workspace API key used by the call runtime.
 
 ## Railway variables
 
@@ -50,12 +50,13 @@ The seven requested variable names are present in the Railway `server` service, 
 - The server regression test `Sarvam Voice Agents can verify while Instant Outbound fails closed without CRM on_start verification` passed.
 - Production frontend: HTTP 200; the deployed asset includes the relay UI and outbound readiness gate.
 - Railway `/health`, `/ready`, and `/api/health`: HTTP 200; MongoDB verified with read/write checks.
-- Sarvam publishing preparation: stopped at workspace verification because the currently authorized workspace cannot see the required agent. Quality checks and publish approval were not reached.
-- n8n: backend reports configured; no workflow was activated or end-to-end execution test performed.
+- Draft authoring tests verify that production uses the configured Sarvam agent and deployment when an older draft carries retired IDs. The client production build and the MongoDB health and outbound runtime regression tests passed.
+- The last observed production preparation stopped on the retired agent ID before the draft target was corrected. Quality checks and publish approval still need a successful run against the current agent.
+- The n8n service answered `/healthz` with HTTP 200. Workflow execution still needs verification.
 
 ## Remaining steps
 
-1. Reconnect the CRM to the Sarvam workspace that owns Bambora Farms Sales Agent while the local relay is running.
-2. Retry preparation and stop at the administrator publish approval screen. Do not publish until the administrator approves the exact revision.
+1. Retry preparation using the corrected v49 draft and verify the runtime mapping against the active Sarvam agent.
+2. Obtain administrator approval for the prepared revision at the live publish screen.
 3. After an approved publish, recheck CRM `on_start`, webhook delivery, and n8n execution. Place a live test call only after readiness passes and to the previously approved test recipient.
 4. Decide whether to authorize a force-push that removes the historical backup files from public Git history; preserve a backup first and coordinate if anyone else uses the repository.

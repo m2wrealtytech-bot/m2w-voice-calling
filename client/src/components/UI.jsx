@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Calendar, CheckCircle2, ChevronDown, ChevronRight, Info, Loader2, X } from 'lucide-react';
 import { CLASSIFICATION_BADGES } from '../lib/api.js';
 import { formatLeadStatusLabel } from '../lib/friendlyErrors.js';
@@ -272,10 +272,32 @@ export function EmptyState({ icon: Icon, title, description, action }) {
 }
 
 export function Modal({ open, onClose, title, subtitle, maxWidth = 'max-w-2xl', children, footer }) {
+  const dialogRef = useRef(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+
+    const previousFocus = document.activeElement;
+    if (dialog.contains(previousFocus)) return;
+    dialog.focus({ preventScroll: true });
+
+    return () => {
+      if (
+        previousFocus instanceof HTMLElement &&
+        previousFocus.isConnected &&
+        (document.activeElement === document.body || dialog.contains(document.activeElement))
+      ) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[1px]"
+      ref={dialogRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[1px] outline-none"
       role="dialog"
       aria-modal="true"
       aria-label={title || 'Dialog'}

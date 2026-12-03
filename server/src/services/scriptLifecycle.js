@@ -1331,8 +1331,9 @@ export function buildSarvamAuthoringBundle({ agent, versionDoc, knowledgeItems =
       claim: k.claim
     }));
 
-  const appId = versionDoc?.sarvamAppId || liveSummary?.appId || config.samvaadExpectedAppId || 'm2wRealtyag-7f5317ef-b9aa';
-  const deploymentId = versionDoc?.sarvamDeploymentId || liveSummary?.deploymentId || config.samvaadExpectedDeploymentId || 'M2W-Bambora-4b37214a-9912';
+  // Drafts can outlive the Sarvam deployment they were created on.
+  const appId = config.samvaadExpectedAppId || liveSummary?.appId || versionDoc?.sarvamAppId || 'm2wRealtyag-7f5317ef-b9aa';
+  const deploymentId = config.samvaadExpectedDeploymentId || liveSummary?.deploymentId || versionDoc?.sarvamDeploymentId || 'M2W-Bambora-4b37214a-9912';
   const baseUrl = config.publicWebhookBaseUrl || '';
   const hasPublicHttps = Boolean(baseUrl && baseUrl.startsWith('https://'));
 
@@ -1877,6 +1878,16 @@ export async function syncDraftToSarvam({
   }
 
   assertNoRejectedLocationClaims(versionDoc.editedConfig || {}, 'sync this draft to Sarvam');
+  if (
+    liveState.summary?.appId && config.samvaadExpectedAppId &&
+    liveState.summary.appId !== config.samvaadExpectedAppId
+  ) {
+    throw createLifecycleError(
+      'The active Sarvam deployment points to a different agent than the CRM is configured to use. Verify the intended agent in System Health before syncing.',
+      409,
+      'SARVAM_DEPLOYMENT_AGENT_MISMATCH'
+    );
+  }
   const remotePromptShaBefore = liveState.mcpAgentInspection?.promptSha || '';
   if (
     expectedRemotePromptSha &&
@@ -2227,6 +2238,14 @@ export async function commitVersionOnSarvam({
     );
   }
   assertNoRejectedLocationClaims(versionDoc.editedConfig || {}, 'commit this draft on Sarvam');
+  const activeAppId = config.samvaadExpectedAppId || liveState.summary?.appId;
+  if (activeAppId && versionDoc.sarvamAppId && versionDoc.sarvamAppId !== activeAppId) {
+    throw createLifecycleError(
+      'This draft was synced to a previous Sarvam agent. Verify and sync the draft to the current agent before committing it.',
+      409,
+      'DRAFT_NOT_SYNCED_TO_SARVAM'
+    );
+  }
   if (['committed', 'tested', 'live'].includes(versionDoc.lifecycleStatus) && versionDoc.sarvamAppVersion) {
     return {
       ok: true,
@@ -3814,7 +3833,7 @@ export async function compareDraftWithSarvam({
     config,
     store,
     accessToken: sarvamAccessToken,
-    appId: agent.sarvamAppId || config.samvaadExpectedAppId
+    appId: mcpArgs.app_id
   }).catch((err) => ({
     ok: false,
     requiresSarvamSso: Boolean(err?.requiresSarvamSso),

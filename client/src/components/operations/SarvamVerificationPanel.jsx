@@ -86,11 +86,16 @@ export default function SarvamVerificationPanel({
       id: 'publicWebhook',
       title: 'Public HTTPS Webhook',
       ok: checks?.publicWebhook?.ok ?? Boolean(samvaad.publicWebhookReachable),
+      warn: checks?.publicWebhook?.status === 'crm_on_start_not_ready',
       badge: checks?.publicWebhook?.isTunnelDisconnected
         ? 'Tunnel Disconnected'
         : (checks?.publicWebhook?.ok ?? samvaad.publicWebhookReachable)
           ? (checks?.publicWebhook?.isTemporaryTunnel ? 'Reachable (Tunnel)' : 'Reachable (HTTPS)')
-          : 'HTTPS Required',
+          : checks?.publicWebhook?.status === 'crm_on_start_not_ready'
+            ? 'Reachable · CRM Lookup Blocked'
+            : checks?.publicWebhook?.status === 'missing_https_url'
+              ? 'HTTPS Required'
+              : 'Needs Verification',
       detail: checks?.publicWebhook?.actionHint && !checks?.publicWebhook?.ok
         ? `${checks.publicWebhook.detail} ${checks.publicWebhook.actionHint}`
         : (checks?.publicWebhook?.detail || (samvaad.publicWebhookBaseUrl || 'Configure PUBLIC_WEBHOOK_BASE_URL=https://...'))

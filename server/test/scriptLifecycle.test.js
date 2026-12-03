@@ -10,12 +10,37 @@ import { createSeedData } from '../src/db/seedData.js';
 import { migrateStateToModels } from '../src/db/migrateLocalToMongo.js';
 import { computeSarvamPublishProgress } from '../../client/src/lib/friendlyErrors.js';
 import {
+  buildSarvamAuthoringBundle,
   computeCanonicalScriptChecksum,
   isCrmScriptOnlyChange,
   prepareCrmScriptPublication,
   publishCrmScriptRevision,
   verifySarvamCrmScriptRuntime
 } from '../src/services/scriptLifecycle.js';
+
+test('draft authoring targets the current Sarvam deployment after an agent migration', () => {
+  const bundle = buildSarvamAuthoringBundle({
+    agent: { name: 'Bambora Farms Sales Agent' },
+    versionDoc: {
+      sarvamAppId: 'retired-agent',
+      sarvamDeploymentId: 'retired-deployment',
+      editedConfig: { systemPrompt: 'Use approved facts about Bambora Farms.' }
+    },
+    config: {
+      samvaadExpectedAppId: 'current-agent',
+      samvaadExpectedDeploymentId: 'current-deployment',
+      publicWebhookBaseUrl: 'https://crm.example.test'
+    },
+    liveSummary: { appId: 'current-agent', deploymentId: 'current-deployment' }
+  });
+
+  assert.equal(bundle.mcpConfigureAgentArgs.app_id, 'current-agent');
+  assert.equal(bundle.sanitizedForStorage.sarvamDeploymentId, 'current-deployment');
+  assert.deepEqual(bundle.onStartHttpToolSpec.requestBodyExample, {
+    app_id: 'current-agent',
+    deployment_id: 'current-deployment'
+  });
+});
 
 function crc32(buf) {
   let crc = 0xffffffff;

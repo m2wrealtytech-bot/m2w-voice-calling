@@ -129,10 +129,12 @@ export default function OutboundCallsPage({ telephonyStatus, uiMode = 'simple', 
     ? Boolean(selectedLead.consentBasis && selectedLead.consentBasis !== 'pending_verification' && selectedLead.consentBasis !== 'Customer opted out')
     : false;
 
+  const { publicWebhook, crmRuntime } = telephony || {};
+  const webhookNeedsRuntime = publicWebhook?.status === 'crm_on_start_not_ready';
   const canAttemptCall = Boolean(
     telephony?.outboundReady &&
-    telephony?.publicWebhook?.ok &&
-    telephony?.crmRuntime?.configured &&
+    publicWebhook?.ok &&
+    crmRuntime?.configured &&
     targetPhone &&
     consentConfirmed &&
     !leadIsDnc &&
@@ -154,6 +156,10 @@ export default function OutboundCallsPage({ telephonyStatus, uiMode = 'simple', 
   };
 
   const executeDial = async () => {
+    if (!canAttemptCall) {
+      setConfirmOpen(false);
+      return;
+    }
     setDialBusy(true);
     setErrorObj(null);
     setNotice(null);
@@ -313,17 +319,19 @@ export default function OutboundCallsPage({ telephonyStatus, uiMode = 'simple', 
           The +917971414478 calling line is not verified as ready for outgoing calls right now. Ask your Administrator to check connection status below.
         </StatusNotice>
       )}
-      {telephony?.outboundReady && telephony?.publicWebhook && !telephony.publicWebhook.ok && (
+      {telephony?.outboundReady && publicWebhook && !publicWebhook.ok && !webhookNeedsRuntime && (
         <StatusNotice
           type="warning"
-          title={telephony.publicWebhook.isTunnelDisconnected ? 'Public HTTPS Tunnel Disconnected' : 'Public HTTPS URL Required for Outbound Calls'}
+          title={publicWebhook.isTunnelDisconnected ? 'Public HTTPS Tunnel Disconnected' : 'Public HTTPS Endpoint Needs Verification'}
         >
-          {telephony.publicWebhook.detail} {telephony.publicWebhook.actionHint}
+          {publicWebhook.detail} {publicWebhook.actionHint}
         </StatusNotice>
       )}
-      {telephony?.outboundReady && telephony?.publicWebhook?.ok && telephony?.crmRuntime && !telephony.crmRuntime.configured && (
+      {telephony?.outboundReady && (webhookNeedsRuntime || (publicWebhook?.ok && !crmRuntime?.configured)) && (
         <StatusNotice type="warning" title="CRM Assistant Runtime Verification Required">
-          Sarvam cloud calls require an active published CRM script synchronized with the deployed on_start webhook. Publish or verify in System Health / AI Assistant.
+          {webhookNeedsRuntime
+            ? publicWebhook.detail
+            : 'Sarvam cloud calls require a published CRM script and a verified on_start hook. Open System Health or AI Assistant to verify the runtime.'}
         </StatusNotice>
       )}
 

@@ -302,6 +302,7 @@ export default function PublishChangesModal({
         const syncRes = await apiFetch(`/api/agents/${agent.agentId}/versions/${targetVersionId}/sync-sarvam`, {
           method: 'POST',
           body: JSON.stringify({
+            expectedRevision: Number(currentDoc.revision || 1),
             forceRemoteOverwrite: true,
             hasUnsavedChanges: false
           })
@@ -338,6 +339,7 @@ export default function PublishChangesModal({
         const commitRes = await apiFetch(`/api/agents/${agent.agentId}/versions/${targetVersionId}/commit`, {
           method: 'POST',
           body: JSON.stringify({
+            expectedRevision: Number(currentDoc.revision || 1),
             confirmCommit: true,
             commitNotes: releaseNotes.trim() || 'Published from M2W Realty AI Assistant page',
             hasUnsavedChanges: false

@@ -181,8 +181,11 @@ export function createApp({ config, store, queueManager }) {
     const healthOk = !config.isProd || dbReady;
     const publicBase = String(config.publicWebhookBaseUrl || '').replace(/\/+$/, '');
     const publicHttpsConfigured = publicBase.startsWith('https://');
-    const cachedPublicOk = settings?.sarvamVoiceStatus?.checks?.publicWebhook?.ok;
-    const cachedCrmRuntimeOk = Boolean(settings?.sarvamVoiceStatus?.crmScriptRuntime?.configured);
+    const voiceStatus = settings?.sarvamVoiceStatus;
+    const webhookSnapshot = voiceStatus?.publicWebhook || voiceStatus?.checks?.publicWebhook;
+    const publicWebhookReady = Boolean(publicHttpsConfigured && webhookSnapshot?.ok === true && webhookSnapshot.baseUrl === publicBase);
+    const crmRuntimeReady = Boolean(voiceStatus?.crmScriptRuntime?.configured);
+    const webhookAuthReady = Boolean(config.samvaadWebhookSecret && config.crmLookupToken);
     res.status(healthOk ? 200 : 503).json({
       ok: healthOk,
       mode: config.isProd ? 'production' : 'local-development',
@@ -215,12 +218,12 @@ export function createApp({ config, store, queueManager }) {
       activeCallingNumberActivatedAt: telephony.activeCallingNumberActivatedAt || config.activeCallingNumberActivatedAt || '',
       strictCallingNumberIsolation: Boolean(config.strictCallingNumberIsolation),
       inboundActive: telephony.inboundActive,
-      outboundReady: telephony.outboundReady,
+      outboundReady: Boolean(healthOk && telephony.outboundReady && publicWebhookReady && crmRuntimeReady && webhookAuthReady),
       telephonyReady: telephony.telephonyReady,
       publicWebhookConfigured: publicHttpsConfigured,
-      publicWebhookReady: publicHttpsConfigured ? (cachedPublicOk !== false) : false,
-      crmRuntimeReady: cachedCrmRuntimeOk,
-      webhookAuthReady: Boolean(config.samvaadWebhookSecret && config.crmLookupToken)
+      publicWebhookReady,
+      crmRuntimeReady,
+      webhookAuthReady
     });
   });
 

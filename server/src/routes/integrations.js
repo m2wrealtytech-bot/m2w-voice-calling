@@ -178,27 +178,7 @@ export function createIntegrationsRouter({ config, store, queueManager }) {
     cachedPublicProbe = fresh;
     cachedPublicProbeKey = cacheKey;
     cachedPublicProbeAt = Date.now();
-    if (store && settings?.sarvamVoiceStatus?.checks) {
-      const nextChecks = {
-        ...settings.sarvamVoiceStatus.checks,
-        publicWebhook: fresh
-      };
-      if (!fresh.ok && nextChecks.outboundReady) {
-        nextChecks.outboundReady = {
-          ...nextChecks.outboundReady,
-          ok: false,
-          status: 'blocked',
-          detail: fresh.detail
-        };
-      }
-      store.updateSettings({
-        sarvamVoiceStatus: {
-          ...settings.sarvamVoiceStatus,
-          publicWebhook: fresh,
-          checks: nextChecks
-        }
-      }).catch(() => {});
-    }
+    if (store) store.updateSettings({ sarvamVoiceStatus: { publicWebhook: fresh } }).catch(() => {});
     return fresh;
   }
 
