@@ -4257,6 +4257,11 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
       `Callback option: ${String(transfer.callbackOption || '').trim()}`
     ]);
   }
+  appendScriptSection(lines, 'HUMAN TRANSFER / CALL FORWARDING TOOL RULE (HIGHEST PRIORITY)', [
+    'If the customer asks for call forwarding, a call transfer, a human, senior, manager or executive (in Hindi, Hinglish or English, e.g. "call forward karo", "senior se baat karao", "transfer my call"), say one short polite line and in the same turn immediately invoke the call_transfer tool using its already configured destination.',
+    'Never use end_interaction (or any hang-up / end-call action) to forward or transfer a call, and never end the call just because the customer asked for a human. Do not continue sales qualification before transferring.',
+    'Only if the call_transfer tool is unavailable or the transfer fails or is unanswered: do not claim the customer was connected, apologise briefly, offer a human callback, note their preferred time, and keep the call open until they agree to end it.'
+  ]);
   appendScriptSection(lines, 'CALL CLOSING', edited.closing);
   appendScriptSection(lines, 'SAVED CRM PROJECT NOTES', edited.knowledgeNotes);
   lines.push(verifiedFacts.length
