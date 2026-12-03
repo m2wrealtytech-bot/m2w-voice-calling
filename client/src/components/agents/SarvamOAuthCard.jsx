@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, formatDateTime } from '../../lib/api.js';
 import { SARVAM_OAUTH_CHANNEL, humanizeError } from '../../lib/friendlyErrors.js';
-import { Card, CollapsibleSection, Modal, StatusNotice, StatusPill } from '../UI.jsx';
+import { Card, CollapsibleSection, FriendlyErrorNotice, Modal, StatusNotice, StatusPill } from '../UI.jsx';
 
 function formatExpiryRemaining(auth) {
   if (!auth?.expiresAt) return 'Session duration depends on Sarvam SSO (usually 24 hours)';
