@@ -4,7 +4,7 @@ Checked on 2026-12-03. This report separates verified production checks from rem
 
 ## Production state
 
-- Vercel frontend `https://m2w-voice-calling.vercel.app` responds with HTTP 200. Its live JavaScript bundle contains the loopback OAuth relay UI from commit `786e4381`.
+- Vercel frontend `https://m2w-voice-calling.vercel.app` responds with HTTP 200. Its live JavaScript bundle contains the loopback OAuth relay UI and the outbound readiness gate from commit `1d044225`.
 - Railway `/health`, `/ready`, and `/api/health` respond with HTTP 200. The backend reports production mode, MongoDB connected, and verified ping and read/write operations; local storage fallback is off.
 - `/api/health` reports Sarvam and n8n configured, persistent queue mode, zero pending and failed events, and current CRM data sync. This confirms configuration and backend health, not an end-to-end n8n workflow execution.
 - The signed call-webhook credential is configured, but `/api/health` still reports `publicWebhookReady: false` and `crmRuntimeReady: false`.
@@ -34,9 +34,8 @@ The seven requested variable names are present in the Railway `server` service, 
 
 ## Deployed code and Git
 
-- Commit `786e4381` (`Fix Sarvam OAuth callback with loopback relay`) was pushed to `origin/main`.
-- The commit separates webhook and OAuth callback configuration, adds the fixed local relay and UI flow, adds relay/OAuth tests, and updates deployment guidance.
-- A follow-up UI gate now keeps the Call Now confirmation closed unless the Sarvam line, public webhook, and CRM on_start runtime are all verified. The Railway call endpoint already fails closed on a missing CRM runtime.
+- Commit `786e4381` (`Fix Sarvam OAuth callback with loopback relay`) and commit `1d044225` (`Gate outbound calls on CRM runtime readiness`) are on `origin/main`.
+- The OAuth commit separates webhook and callback configuration, adds the fixed local relay and UI flow, and adds relay/OAuth tests. The readiness commit keeps the Call Now confirmation closed unless the Sarvam line, public webhook, and CRM on_start runtime are verified. The Railway call endpoint also fails closed on a missing CRM runtime.
 - Local MongoDB snapshots and backup JSON files were removed from the current Git tree and added to ignore rules. Their local copies were retained.
 - Older public Git history still contains historical backup files with credential-related fields. This commit removes them from the current tree but does not rewrite published history. Scrubbing old history requires an explicitly approved force-push; rotate any historical credential that may still be active.
 
@@ -49,7 +48,7 @@ The seven requested variable names are present in the Railway `server` service, 
 - Full test suite: 88 passed, 8 failed. The same 8 tests also failed against the pre-change baseline, so these failures are not introduced by commit `786e4381`.
 - Client production build passed after the outbound button gate change; the existing large-bundle warning remains.
 - The server regression test `Sarvam Voice Agents can verify while Instant Outbound fails closed without CRM on_start verification` passed.
-- Production frontend: HTTP 200; the deployed asset includes the relay UI.
+- Production frontend: HTTP 200; the deployed asset includes the relay UI and outbound readiness gate.
 - Railway `/health`, `/ready`, and `/api/health`: HTTP 200; MongoDB verified with read/write checks.
 - Sarvam publishing preparation: stopped at workspace verification because the currently authorized workspace cannot see the required agent. Quality checks and publish approval were not reached.
 - n8n: backend reports configured; no workflow was activated or end-to-end execution test performed.
