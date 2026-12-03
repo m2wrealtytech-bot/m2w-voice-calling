@@ -1,15 +1,16 @@
 # Production Deployment Status
 
-Checked on 2026-12-02. This report records live observations; it does not claim an unverified login or database write succeeded.
+Checked on 2026-12-03. This report separates verified production checks from local development results.
 
 ## Current production state
 
 - Frontend: `https://m2w-voice-calling.vercel.app` responds with HTTP 200.
-- Backend: `https://server-production-d072f069.up.railway.app` is online, but its health and auth-status endpoints return HTTP 503.
-- The latest Vercel deployment is Ready and serves the pushed `main` changes. The Vercel `/api/auth/status` route now reaches Railway and returns JSON `DATABASE_UNAVAILABLE`, rather than returning the frontend HTML.
-- The app reports that MongoDB Atlas terminated the TLS handshake before authentication (`network_or_cluster_blocked`). The database has not passed its connection, ping, or write/read checks. Production login, reads, and writes therefore remain unavailable.
-- The Atlas free cluster is active and the database user exists. The Atlas project access list contains specific IPs but not a confirmed Railway egress IP. No access-list changes have been made.
-- Railway's Static Outbound IP feature is limited to the Pro plan. It is not enabled for this service. No plan upgrade or open-to-all-IP Atlas rule has been applied.
+- Railway `/health` and `/ready` respond with HTTP 200. The backend reports production mode, MongoDB connected, ping verified, read/write verified, and no local-storage fallback.
+- Production CRM diagnostics authenticate to the Sarvam Voice Agents workspace and find the existing agent, active v7 deployment, and phone line. The signed webhook credential is attached.
+- Production CRM diagnostics still report the CRM `on_start` runtime as setup-required and block outbound calling until a published revision reads the current CRM script from the stable Railway URL. A local development session reports `on_start` healthy through a temporary Cloudflare tunnel; that local result does not prove the production callback is ready.
+- Production `/api/health` reports n8n configured, but this alone is not a successful workflow execution. The CRM currently shows the last n8n webhook success as 15 Nov 2026.
+- Sarvam publishing SSO is expired. Sarvam rejects the hosted HTTPS OAuth callback unless that exact URI is allowlisted. The production call API key and the publishing OAuth session are separate authentication paths.
+- No live call was placed during these checks. No agent version was published, and no Railway billing or Atlas network-access settings were changed.
 
 ## Railway variables
 
@@ -22,6 +23,8 @@ All seven requested variable names are present in the Railway `server` service, 
 - `CRM_LOOKUP_TOKEN`
 - `INITIAL_ADMIN_EMAIL`
 - `INITIAL_ADMIN_PASSWORD`
+
+`PUBLIC_WEBHOOK_BASE_URL` is for CRM and Sarvam call webhooks; it is not used as the OAuth redirect. If a hosted callback is allowlisted by Sarvam, set `SARVAM_OAUTH_CALLBACK_BASE_URL` to that exact origin. Otherwise, an administrator can use the loopback relay (`npm run sarvam:oauth-relay`) from the computer completing Sarvam sign-in.
 
 Secret values are intentionally omitted from this report and from Git.
 

@@ -548,12 +548,18 @@ export function createIntegrationsRouter({ config, store, queueManager }) {
     try {
       const originHeader = req.get('origin') || (req.get('host') ? `${req.protocol}://${req.get('host')}` : '');
       const requestHostOrigin = req.get('host') ? `${req.protocol}://${req.get('host')}` : '';
-      const callbackOrigin = config.publicWebhookBaseUrl || (config.isProd ? requestHostOrigin : '');
+      const loopbackRelay = Boolean(req.validated.loopbackRelay);
+      const callbackOrigin = loopbackRelay
+        ? 'http://127.0.0.1:4010'
+        : (config.sarvamOAuthCallbackBaseUrl || (config.isProd
+          ? (config.publicWebhookBaseUrl || requestHostOrigin)
+          : requestHostOrigin));
       const result = await startSarvamOAuthFlow({
         config,
         store,
         redirectOrigin: req.validated.redirectOrigin || originHeader,
         callbackOrigin,
+        allowLoopbackCallback: loopbackRelay,
         returnPath: req.validated.returnPath || '/agents',
         initiatedBy: req.user?.email || req.user?.name || 'Admin'
       });

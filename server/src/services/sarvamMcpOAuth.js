@@ -47,22 +47,36 @@ export function normalizeSafeOrigin(rawOrigin, config) {
   if (cleaned && allowed.has(cleaned)) {
     return cleaned;
   }
+  if (cleaned && !config?.isProd) {
+    try {
+      const parsed = new URL(cleaned);
+      if (parsed.protocol === 'http:' && ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname)) {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore malformed local return origins.
+    }
+  }
   const fallback = String(config?.clientOrigin || '').split(',')[0]?.trim().replace(/\/+$/, '');
   if (fallback && allowed.has(fallback)) return fallback;
   return config?.isProd ? '' : 'http://localhost:5173';
 }
 
-export function normalizeCallbackOrigin(rawOrigin = '', config = {}) {
-  const candidates = [config?.publicWebhookBaseUrl, rawOrigin].filter(Boolean);
+export function normalizeCallbackOrigin(rawOrigin = '', config = {}, { allowLoopbackCallback = false } = {}) {
+  const candidates = config?.isProd && allowLoopbackCallback
+    ? [rawOrigin]
+    : config?.isProd
+      ? [rawOrigin, config?.publicWebhookBaseUrl]
+      : [rawOrigin];
   for (const candidate of candidates) {
     const cleaned = String(candidate || '').trim().replace(/\/+$/, '');
     if (!cleaned) continue;
     try {
       const parsed = new URL(cleaned);
-      if (parsed.protocol === 'https:') {
+      if (config?.isProd && parsed.protocol === 'https:') {
         return parsed.origin;
       }
-      if (!config?.isProd && parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname)) {
+      if ((!config?.isProd || allowLoopbackCallback) && parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname)) {
         return parsed.origin;
       }
     } catch {
@@ -278,15 +292,17 @@ export async function startSarvamOAuthFlow({
   store,
   redirectOrigin = '',
   callbackOrigin = '',
+  allowLoopbackCallback = false,
   returnPath = '/agents',
   initiatedBy = 'Admin'
 }) {
   prunePendingTransactions();
   const mcpUrl = config?.sarvamMcpUrl || DEFAULT_SARVAM_MCP_URL;
   const safeOrigin = normalizeSafeOrigin(redirectOrigin, config);
-  const safeCallbackOrigin = normalizeCallbackOrigin(callbackOrigin, config) || safeOrigin;
+  const safeCallbackOrigin = normalizeCallbackOrigin(callbackOrigin, config, { allowLoopbackCallback }) ||
+    (!config?.isProd ? normalizeCallbackOrigin(redirectOrigin, config) : '');
   if (!safeOrigin || !safeCallbackOrigin) {
-    throw new Error('Configure CLIENT_ORIGIN and PUBLIC_WEBHOOK_BASE_URL before starting Sarvam OAuth in production.');
+    throw new Error('Configure the Sarvam OAuth callback origin before starting sign-in.');
   }
   const safeReturnPath = returnPath === '/integrations' ? '/integrations' : '/agents';
   const redirectUri = `${safeCallbackOrigin}/api/integrations/sarvam-oauth/callback`;

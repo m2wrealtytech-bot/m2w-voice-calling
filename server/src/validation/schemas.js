@@ -501,7 +501,8 @@ export const syncSarvamDraftSchema = z.object({
 
 export const sarvamOAuthStartSchema = z.object({
   redirectOrigin: z.string().trim().max(300).optional().default(''),
-  returnPath: z.enum(['/agents', '/integrations']).optional().default('/agents')
+  returnPath: z.enum(['/agents', '/integrations']).optional().default('/agents'),
+  loopbackRelay: z.boolean().optional().default(false)
 });
 
 export const sarvamMcpManualTokenSchema = z.object({

@@ -128,6 +128,9 @@ export default function PublishChangesModal({
   const [error, setError] = useState(null);
   const [requiresSarvamAuth, setRequiresSarvamAuth] = useState(false);
   const [connectingSarvam, setConnectingSarvam] = useState(false);
+  const [useLoopbackRelay, setUseLoopbackRelay] = useState(() =>
+    typeof window !== 'undefined' && window.location.hostname === 'm2w-voice-calling.vercel.app'
+  );
   const [releaseNotes, setReleaseNotes] = useState('');
   const [publishMode, setPublishMode] = useState('agent');
 
@@ -179,7 +182,8 @@ export default function PublishChangesModal({
         method: 'POST',
         body: JSON.stringify({
           redirectOrigin: window.location.origin,
-          returnPath: '/agents'
+          returnPath: '/agents',
+          loopbackRelay: useLoopbackRelay
         })
       });
       if (!res?.authorizationUrl) {
@@ -505,6 +509,20 @@ export default function PublishChangesModal({
               <ExternalLink className="w-3.5 h-3.5" />
               {connectingSarvam ? 'Opening Sarvam Sign-In...' : 'Connect Sarvam Account'}
             </button>
+            <label className="flex items-center gap-2 text-[11px] text-amber-900 dark:text-amber-200">
+              <input
+                type="checkbox"
+                checked={useLoopbackRelay}
+                onChange={(event) => setUseLoopbackRelay(event.target.checked)}
+                className="rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+              />
+              Use this computer’s callback relay for hosted sign-in
+            </label>
+            {useLoopbackRelay && (
+              <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                Run <code className="rounded bg-amber-100 dark:bg-amber-900/50 px-1">npm run sarvam:oauth-relay</code> from the project folder first, and keep it running until sign-in returns here.
+              </p>
+            )}
           </div>
         )}
 

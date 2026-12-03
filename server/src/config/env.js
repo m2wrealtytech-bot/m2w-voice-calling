@@ -133,6 +133,7 @@ export function loadConfig() {
     sarvamAnalyticsApiKey: trim(process.env.SAMVAAD_API_KEY) || trim(process.env.SARVAM_ANALYTICS_API_KEY),
     sarvamMcpUrl: trim(process.env.SARVAM_MCP_URL) || 'https://mcp.sarvam.ai/voice-agents',
     sarvamMcpAccessToken: trim(process.env.SARVAM_MCP_ACCESS_TOKEN),
+    sarvamOAuthCallbackBaseUrl: trim(process.env.SARVAM_OAUTH_CALLBACK_BASE_URL).replace(/\/+$/, ''),
     samvaadApiKeyVar: 'SAMVAAD_API_KEY',
     sarvamVoiceApiKeyFromEnv: Boolean(trim(process.env.SAMVAAD_API_KEY)),
     publicWebhookBaseUrl: trim(process.env.PUBLIC_WEBHOOK_BASE_URL).replace(/\/+$/, ''),

@@ -13,6 +13,7 @@
     "n8n:up": "docker compose -f infra/compose.yml up -d",
     "n8n:down": "docker compose -f infra/compose.yml down",
     "n8n:logs": "docker compose -f infra/compose.yml logs -f --tail=50",
+    "sarvam:oauth-relay": "node scripts/sarvam-oauth-loopback-relay.mjs",
     "check": "node --check server/src/index.js",
     "check:workflow": "node scripts/validate-workflow.mjs",
     "migrate:mongo": "node server/src/db/migrateLocalToMongo.js",

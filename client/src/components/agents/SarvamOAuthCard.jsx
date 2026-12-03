@@ -39,6 +39,9 @@ export default function SarvamOAuthCard({
   const [workspaceCheck, setWorkspaceCheck] = useState(initialMcpAuth?.verifiedWorkspace || null);
   const [loadingStatus, setLoadingStatus] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [useLoopbackRelay, setUseLoopbackRelay] = useState(() =>
+    typeof window !== 'undefined' && window.location.hostname === 'm2w-voice-calling.vercel.app'
+  );
   const [probing, setProbing] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
@@ -214,7 +217,8 @@ export default function SarvamOAuthCard({
         method: 'POST',
         body: JSON.stringify({
           redirectOrigin: window.location.origin,
-          returnPath: returnPath === '/integrations' ? '/integrations' : '/agents'
+          returnPath: returnPath === '/integrations' ? '/integrations' : '/agents',
+          loopbackRelay: useLoopbackRelay
         })
       });
 
@@ -358,6 +362,23 @@ export default function SarvamOAuthCard({
                     {connecting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
                     {expired || workspaceMismatch ? 'Reconnect Correct Workspace' : 'Connect Sarvam Account'}
                   </button>
+                )}
+
+                {(!connected || expired || workspaceMismatch) && (
+                  <div className="basis-full space-y-1.5 text-[11px] text-slate-600 dark:text-slate-400">
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={useLoopbackRelay}
+                        onChange={(event) => setUseLoopbackRelay(event.target.checked)}
+                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      Use this computer’s callback relay for hosted sign-in
+                    </label>
+                    {useLoopbackRelay && (
+                      <p>Before connecting, run <code className="rounded bg-slate-100 dark:bg-slate-800 px-1">npm run sarvam:oauth-relay</code> from the project folder and keep it running until sign-in returns here.</p>
+                    )}
+                  </div>
                 )}
 
                 {connected && (

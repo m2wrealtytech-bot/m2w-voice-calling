@@ -218,7 +218,7 @@ test('/health returns fast 200 while /ready reports 503 if production MongoDB UR
     port: 0,
     clientOrigin: 'https://m2w-studio.vercel.app',
     clientOrigins: ['https://m2w-studio.vercel.app'],
-    mongodbUri: 'mongodb+srv://user:pass@cluster.mongodb.net/m2w',
+    mongodbUri: 'mongodb+srv://example.invalid/m2w',
     jwtSecret: 'prod-jwt-secret-key-at-least-32-characters-long!',
     allowDevAuth: false
   };
@@ -311,6 +311,34 @@ test('Sarvam OAuth split-origin helpers keep frontend return origin separate fro
   };
   assert.equal(normalizeSafeOrigin('https://m2w-studio.vercel.app/', cfg), 'https://m2w-studio.vercel.app');
   assert.equal(normalizeCallbackOrigin('http://localhost:4000', cfg), 'https://m2w-api.up.railway.app');
+  assert.equal(normalizeSafeOrigin('http://localhost:5174', { isProd: false }), 'http://localhost:5174');
+});
+
+test('Sarvam OAuth prefers the local backend callback over a temporary HTTPS webhook tunnel in development', () => {
+  const cfg = {
+    isProd: false,
+    clientOrigin: 'http://localhost:5173',
+    publicWebhookBaseUrl: 'https://temporary-tunnel.example'
+  };
+  assert.equal(normalizeCallbackOrigin('http://127.0.0.1:4000', cfg), 'http://127.0.0.1:4000');
+  assert.equal(normalizeCallbackOrigin('https://temporary-tunnel.example', cfg), '');
+});
+
+test('Sarvam production OAuth permits only an explicitly enabled loopback relay callback', () => {
+  const cfg = {
+    isProd: true,
+    clientOrigin: 'https://m2w-studio.vercel.app',
+    publicWebhookBaseUrl: 'https://m2w-api.up.railway.app'
+  };
+  assert.equal(normalizeCallbackOrigin('http://127.0.0.1:4010', cfg), 'https://m2w-api.up.railway.app');
+  assert.equal(
+    normalizeCallbackOrigin('http://127.0.0.1:4010', cfg, { allowLoopbackCallback: true }),
+    'http://127.0.0.1:4010'
+  );
+  assert.equal(
+    normalizeCallbackOrigin('http://attacker.example:4010', cfg, { allowLoopbackCallback: true }),
+    ''
+  );
 });
 
 test('buildAgentSystemPrompt does not inject unsolicited AI assistant intro policy while prohibiting false human claims', () => {

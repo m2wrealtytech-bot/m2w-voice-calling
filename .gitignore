@@ -4,6 +4,10 @@
 !.env.example
 !**/.env.example
 
+# Local CRM snapshots and exported database backups can contain credentials and customer data.
+/server/data/m2w-local-db.json
+/server/data/backups/
+
 # Node dependencies and test output.
 node_modules/
 **/node_modules/
