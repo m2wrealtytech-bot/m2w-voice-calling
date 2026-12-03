@@ -1,20 +1,26 @@
 # Production Deployment Status
 
-Checked on 2026-12-03. This report separates verified production checks from local development results.
+Checked on 2026-12-03. This report separates verified production checks from remaining setup and approval steps.
 
-## Current production state
+## Production state
 
-- Frontend: `https://m2w-voice-calling.vercel.app` responds with HTTP 200.
-- Railway `/health` and `/ready` respond with HTTP 200. The backend reports production mode, MongoDB connected, ping verified, read/write verified, and no local-storage fallback.
-- Production CRM diagnostics authenticate to the Sarvam Voice Agents workspace and find the existing agent, active v7 deployment, and phone line. The signed webhook credential is attached.
-- Production CRM diagnostics still report the CRM `on_start` runtime as setup-required and block outbound calling until a published revision reads the current CRM script from the stable Railway URL. A local development session reports `on_start` healthy through a temporary Cloudflare tunnel; that local result does not prove the production callback is ready.
-- Production `/api/health` reports n8n configured, but this alone is not a successful workflow execution. The CRM currently shows the last n8n webhook success as 15 Nov 2026.
-- Sarvam publishing SSO is expired. Sarvam rejects the hosted HTTPS OAuth callback unless that exact URI is allowlisted. The production call API key and the publishing OAuth session are separate authentication paths.
-- No live call was placed during these checks. No agent version was published, and no Railway billing or Atlas network-access settings were changed.
+- Vercel frontend `https://m2w-voice-calling.vercel.app` responds with HTTP 200. Its live JavaScript bundle contains the loopback OAuth relay UI from commit `786e4381`.
+- Railway `/health`, `/ready`, and `/api/health` respond with HTTP 200. The backend reports production mode, MongoDB connected, and verified ping and read/write operations; local storage fallback is off.
+- `/api/health` reports Sarvam and n8n configured, persistent queue mode, zero pending and failed events, and current CRM data sync. This confirms configuration and backend health, not an end-to-end n8n workflow execution.
+- The signed call-webhook credential is configured, but `/api/health` still reports `publicWebhookReady: false` and `crmRuntimeReady: false`.
+- Production Sarvam publishing verification stopped safely: the signed-in Sarvam workspace cannot see the existing Bambora Farms Sales Agent. No duplicate agent was created. Reconnect using the Sarvam workspace that owns that agent, then retry preparation.
+- No agent version was published and no live call was initiated during this verification run.
+- No Railway billing plan or Atlas network-access setting was changed during this work.
+
+## Root cause and callback fix
+
+The code used `PUBLIC_WEBHOOK_BASE_URL` for both webhooks and Sarvam's OAuth redirect. That made the provider receive a callback URL that was not registered for OAuth. The webhook URL and OAuth callback are now separate. For hosted sign-in without a provider-allowlisted HTTPS callback, the admin UI can use a local relay bound to `127.0.0.1:4010`; the relay forwards only the OAuth callback parameters to Railway and does not log authorization codes or tokens.
+
+The relay is running on the development computer used for this check. It must remain running during the sign-in flow. The OAuth exchange itself has not yet succeeded because the current Sarvam identity cannot see the existing agent. Sarvam MCP publishing OAuth is separate from the API key used to access the existing runtime agent; the API key does not provide an MCP publishing session.
 
 ## Railway variables
 
-All seven requested variable names are present in the Railway `server` service, and their saved values were checked against the values supplied for this deployment:
+The seven requested variable names are present in the Railway `server` service, and saved values were checked against the values supplied for deployment. Secret values are intentionally omitted:
 
 - `MONGODB_URI`
 - `SARVAM_API_KEY`
@@ -24,31 +30,30 @@ All seven requested variable names are present in the Railway `server` service, 
 - `INITIAL_ADMIN_EMAIL`
 - `INITIAL_ADMIN_PASSWORD`
 
-`PUBLIC_WEBHOOK_BASE_URL` is for CRM and Sarvam call webhooks; it is not used as the OAuth redirect. If a hosted callback is allowlisted by Sarvam, set `SARVAM_OAUTH_CALLBACK_BASE_URL` to that exact origin. Otherwise, an administrator can use the loopback relay (`npm run sarvam:oauth-relay`) from the computer completing Sarvam sign-in.
+`PUBLIC_WEBHOOK_BASE_URL` remains reserved for CRM and Sarvam call webhooks. `SARVAM_OAUTH_CALLBACK_BASE_URL` is optional and should only be set when that exact hosted callback origin is allowlisted by Sarvam.
 
-Secret values are intentionally omitted from this report and from Git.
+## Deployed code and Git
 
-## Deployed code
+- Commit `786e4381` (`Fix Sarvam OAuth callback with loopback relay`) was pushed to `origin/main`.
+- The commit separates webhook and OAuth callback configuration, adds the fixed local relay and UI flow, adds relay/OAuth tests, and updates deployment guidance.
+- Local MongoDB snapshots and backup JSON files were removed from the current Git tree and added to ignore rules. Their local copies were retained.
+- Older public Git history still contains historical backup files with credential-related fields. This commit removes them from the current tree but does not rewrite published history. Scrubbing old history requires an explicitly approved force-push; rotate any historical credential that may still be active.
 
-The pushed changes include:
+## Verification results
 
-- A Vercel `/api/*` rewrite to the Railway backend.
-- A production API-base fallback to the Railway host when `VITE_API_BASE_URL` is unset.
-- Startup validation that rejects an invalid authentication-status response instead of presenting it as an empty user database.
-- `.gitignore` rules for local environment files and removal of `server/.env` from the Git index while retaining the local file.
+- `npm run check`: passed.
+- `npm run check:workflow`: passed.
+- `npm run build -w client -- --outDir /tmp/m2w-client-build --emptyOutDir`: passed.
+- New OAuth relay tests: 4 passed.
+- Full test suite: 88 passed, 8 failed. The same 8 tests also failed against the pre-change baseline, so these failures are not introduced by commit `786e4381`.
+- Production frontend: HTTP 200; the deployed asset includes the relay UI.
+- Railway `/health`, `/ready`, and `/api/health`: HTTP 200; MongoDB verified with read/write checks.
+- Sarvam publishing preparation: stopped at workspace verification because the currently authorized workspace cannot see the required agent. Quality checks and publish approval were not reached.
+- n8n: backend reports configured; no workflow was activated or end-to-end execution test performed.
 
-These changes are pushed to `main`; the latest known production commit is `adaedcca03db2ebb249eb4617793282a7681ce4f`.
+## Remaining steps
 
-## n8n and workflows
-
-- The live backend health response reports `n8nConfigured: false`. No separate Railway n8n service was visible in the project.
-- Four production workflow JSON files exist (call analysis, lead follow-up, site visit, and campaign analytics), plus a sample call file. Their JSON has `active: false`; no import or execution was verified.
-
-## Live verification
-
-- Frontend root: HTTP 200.
-- Railway `/api/health`: HTTP 503; MongoDB is unverified and backend data mode is `local-json`.
-- Railway `/api/auth/status`: HTTP 503 with `DATABASE_UNAVAILABLE`.
-- Vercel `/api/auth/status`: HTTP 503 JSON from the backend, confirming the proxy path is working.
-- Live login, database persistence, n8n execution, Sarvam calls, and end-to-end calling remain unverified because Atlas connectivity is blocked.
-- No test suite was run during this deployment-status update.
+1. Reconnect the CRM to the Sarvam workspace that owns Bambora Farms Sales Agent while the local relay is running.
+2. Retry preparation and stop at the administrator publish approval screen. Do not publish until the administrator approves the exact revision.
+3. After an approved publish, recheck CRM `on_start`, webhook delivery, and n8n execution. Place a live test call only after readiness passes and to the previously approved test recipient.
+4. Decide whether to authorize a force-push that removes the historical backup files from public Git history; preserve a backup first and coordinate if anyone else uses the repository.
