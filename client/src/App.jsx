@@ -111,6 +111,7 @@ function AppShell() {
   const [user, setUser] = useState(null);
   const [health, setHealth] = useState(null);
   const [telephonyStatus, setTelephonyStatus] = useState(null);
+  const [integrationStatus, setIntegrationStatus] = useState(null);
   const [notificationsData, setNotificationsData] = useState({ notifications: [], unreadCount: 0 });
   const [openPopover, setOpenPopover] = useState(null); // 'health' | 'notifications' | null
   const popoverRef = useRef(null);
@@ -164,6 +165,16 @@ function AppShell() {
     }
   }, []);
 
+  const loadIntegrationStatus = useCallback(async () => {
+    if (!getToken()) return;
+    try {
+      const data = await apiFetch('/api/integrations/status');
+      setIntegrationStatus(data || null);
+    } catch {
+      setIntegrationStatus(null);
+    }
+  }, []);
+
   const bootstrap = useCallback(async () => {
     setAuthBooting(true);
     setBootError('');
@@ -182,12 +193,14 @@ function AppShell() {
         try {
           const me = await apiFetch('/api/auth/me');
           setUser(me.user);
-          const [tel, notif] = await Promise.all([
+          const [tel, notif, integrations] = await Promise.all([
             apiFetch('/api/telephony/status').catch(() => null),
-            apiFetch('/api/notifications').catch(() => ({ notifications: [], unreadCount: 0 }))
+            apiFetch('/api/notifications').catch(() => ({ notifications: [], unreadCount: 0 })),
+            apiFetch('/api/integrations/status').catch(() => null)
           ]);
           if (tel) setTelephonyStatus(tel);
           if (notif) setNotificationsData(notif);
+          setIntegrationStatus(integrations);
         } catch {
           setToken('');
           setUser(null);
@@ -204,6 +217,7 @@ function AppShell() {
     setUnauthorizedHandler(() => {
       setUser(null);
       setTelephonyStatus(null);
+      setIntegrationStatus(null);
       setNotificationsData({ notifications: [], unreadCount: 0 });
     });
     bootstrap();
@@ -282,6 +296,7 @@ function AppShell() {
           setUser(u);
           loadHealth();
           loadNotifications();
+          loadIntegrationStatus();
         }}
       />
     );
@@ -299,6 +314,17 @@ function AppShell() {
     !dbHealthy ||
     health?.publicWebhookReady === false ||
     health?.crmRuntimeReady === false;
+  const workflowChecks = Object.values(integrationStatus?.n8n?.workflows || {});
+  const activeWorkflowCount = workflowChecks.filter((workflow) => workflow?.verified).length;
+  const allWorkflowsReady = Boolean(
+    workflowChecks.length > 0 &&
+    activeWorkflowCount === workflowChecks.length &&
+    !integrationStatus?.n8n?.setupRequired
+  );
+  const followUpWorkflowsReady = Boolean(
+    integrationStatus?.n8n?.workflows?.qualifyInterestedLeads?.verified &&
+    integrationStatus?.n8n?.workflows?.scheduleCustomerFollowups?.verified
+  );
   const assistantPillTone = !health
     ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'
     : !needsAttention && aiReady
@@ -536,7 +562,10 @@ function AppShell() {
                   <div className="font-semibold text-sm text-slate-900 dark:text-white">System Status</div>
                   <button
                     type="button"
-                    onClick={loadHealth}
+                    onClick={() => {
+                      loadHealth();
+                      loadIntegrationStatus();
+                    }}
                     className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:underline"
                   >
                     <RefreshCw className="w-3 h-3" /> Refresh
@@ -587,14 +616,20 @@ function AppShell() {
                   </div>
                   <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60">
                     <span className="text-slate-600 dark:text-slate-300">Follow-ups</span>
-                    <span className={`font-semibold ${dbHealthy ? 'text-emerald-600' : 'text-amber-600'}`}>
-                      {dbHealthy ? 'Working' : 'Automatic Follow-up Needs Setup'}
+                    <span className={`font-semibold ${followUpWorkflowsReady ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      {followUpWorkflowsReady ? 'Working' : integrationStatus ? 'Workflow Inactive' : 'Checking'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60">
                     <span className="text-slate-600 dark:text-slate-300">Automation</span>
-                    <span className={`font-semibold ${health?.n8nConfigured ? 'text-emerald-600' : 'text-amber-600'}`}>
-                      {health?.n8nConfigured ? 'Working' : 'Automatic Follow-up Needs Setup'}
+                    <span className={`font-semibold ${allWorkflowsReady ? 'text-emerald-600' : 'text-amber-600'}`}>
+                      {allWorkflowsReady
+                        ? 'Working'
+                        : integrationStatus
+                          ? `${activeWorkflowCount}/${workflowChecks.length} active`
+                          : health?.n8nConfigured
+                            ? 'Checking'
+                            : 'Needs Setup'}
                     </span>
                   </div>
                 </div>
@@ -698,7 +733,7 @@ function AppShell() {
             <Route path="/appointments" element={<AppointmentsPage uiMode={uiMode} user={user} onRefreshNotifications={loadNotifications} />} />
             <Route path="/automations" element={<AutomationsPage health={health} uiMode={uiMode} user={user} onRefreshNotifications={loadNotifications} />} />
             <Route path="/analytics" element={<AnalyticsPage uiMode={uiMode} user={user} />} />
-            <Route path="/integrations" element={<IntegrationsPage onRefreshHealth={() => { loadHealth(); loadNotifications(); }} uiMode={uiMode} user={user} />} />
+            <Route path="/integrations" element={<IntegrationsPage onRefreshHealth={() => { loadHealth(); loadNotifications(); loadIntegrationStatus(); }} uiMode={uiMode} user={user} />} />
             <Route
               path="/settings"
               element={
