@@ -2041,7 +2041,7 @@ export default function AgentsPage({ user, uiMode = 'simple' }) {
                 <TestPublishTab
                   agent={selectedAgent}
                   versions={versionsData.versions}
-                  selectedVersionId={activeDraftOrLiveVersion?.versionId || selectedVersionId}
+                  selectedVersionId={selectedVersionId || activeDraftOrLiveVersion?.versionId || ''}
                   onSelectVersionId={setSelectedVersionId}
                   liveState={versionsData.liveState}
                   statusSummary={versionsData.statusSummary}
@@ -2079,7 +2079,7 @@ export default function AgentsPage({ user, uiMode = 'simple' }) {
                 <SalesScriptTab
                   agent={selectedAgent}
                   versions={versionsData.versions}
-                  selectedVersionId={activeDraftOrLiveVersion?.versionId || selectedVersionId}
+                  selectedVersionId={selectedVersionId || activeDraftOrLiveVersion?.versionId || ''}
                   onSelectVersionId={setSelectedVersionId}
                   liveState={versionsData.liveState}
                   statusSummary={versionsData.statusSummary}

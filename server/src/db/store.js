@@ -914,7 +914,8 @@ export async function createDataStore(config, options = {}) {
         const cacheKey = `${key}:${sortField}:${JSON.stringify(filter)}`;
         if (canUseReadCache()) {
           const cached = collectionReadCache.get(cacheKey);
-          if (cached && Date.now() - cached.at < 4000) {
+          const ttlMs = (key === 'scriptVersions' || key === 'knowledge') ? 30_000 : 4000;
+          if (cached && Date.now() - cached.at < ttlMs) {
             return cached.items;
           }
           if (collectionInFlight.has(cacheKey)) {
@@ -1354,8 +1355,10 @@ export async function createDataStore(config, options = {}) {
     // Agents
     async listAgents() {
       const list = await agentsCol.list({}, 'updatedAt');
+      const hasDefault = list.some((agent) => Boolean(agent?.isDefault));
       return list.map((agent) => ({
         ...agent,
+        isDefault: hasDefault ? Boolean(agent?.isDefault) : agent?.agentId === 'agent-bambora-sales',
         pronunciations: resolveAgentPronunciations(agent?.pronunciations)
       }));
     },
@@ -1369,9 +1372,15 @@ export async function createDataStore(config, options = {}) {
         const all = await agentsCol.list({}, 'updatedAt');
         agent = all.find((a) => a.isDefault && a.active) || all.find((a) => a.active) || all[0] || null;
       }
-      return agent
-        ? { ...agent, pronunciations: resolveAgentPronunciations(agent.pronunciations) }
-        : null;
+      if (!agent) return null;
+      let isDefault = Boolean(agent.isDefault);
+      if (!isDefault && agent.agentId === 'agent-bambora-sales') {
+        const all = await agentsCol.list({}, 'updatedAt');
+        if (!all.some((a) => Boolean(a?.isDefault))) {
+          isDefault = true;
+        }
+      }
+      return { ...agent, isDefault, pronunciations: resolveAgentPronunciations(agent.pronunciations) };
     },
     async createAgent(input) {
       const agentId = input.agentId || `agent-${randomUUID().slice(0, 8)}`;
@@ -1457,6 +1466,86 @@ export async function createDataStore(config, options = {}) {
       const { policy, sets } = await getIsolationContext();
       if (!opts.includeArchived && policy.strictIsolation && !isEligibleCustomerForPolicy(found, sets, policy)) return null;
       return found;
+    },
+    async lookupOnStartCustomerContext(phone) {
+      const normalized = normalizePhoneNumber(phone);
+      if (!normalized) {
+        return { customer: null, lead: null, memory: null, openAppointment: null };
+      }
+      const policy = getIsolationPolicy();
+      if (mode !== 'mongodb') {
+        const [customer, leadByPhone] = await Promise.all([
+          this.findCustomerByPhone(normalized),
+          this.findLeadByPhone(normalized)
+        ]);
+        if (!customer && !leadByPhone) {
+          return { customer: null, lead: null, memory: null, openAppointment: null };
+        }
+        const [memory, lead, appointments] = await Promise.all([
+          customer?.customerId ? this.getMemoryByCustomerId(customer.customerId) : Promise.resolve(null),
+          customer?.leadId ? this.getLead(customer.leadId) : Promise.resolve(leadByPhone),
+          this.listAppointments()
+        ]);
+        const resolvedLead = lead || leadByPhone || null;
+        const openAppointment = appointments.find((a) =>
+          ((customer && a.customerId === customer.customerId) || (resolvedLead && a.leadId === resolvedLead.leadId)) &&
+          a.status !== 'cancelled'
+        ) || null;
+        return { customer, lead: resolvedLead, memory, openAppointment };
+      }
+
+      // Fast single-RTT parallel indexed lookup for real-time on_start (avoids full collection scans).
+      const [rawCustomer, rawLeads, rawMemory, rawAppts, rawPhoneCalls] = await Promise.all([
+        Models.Customer.findOne({ normalizedPhone: normalized, archived: { $ne: true } }).lean(),
+        Models.Lead.find({ normalizedPhone: normalized, archived: { $ne: true } }).sort({ updatedAt: -1 }).limit(5).lean(),
+        Models.AgentMemory.findOne({ normalizedPhone: normalized, archived: { $ne: true } }).lean(),
+        Models.Appointment.find({ leadPhone: normalized, archived: { $ne: true }, status: { $ne: 'cancelled' } }).sort({ createdAt: -1 }).limit(5).lean(),
+        policy.strictIsolation
+          ? Models.CallRecord.find({ normalizedPhone: normalized, archived: { $ne: true } }).lean()
+          : Promise.resolve([])
+      ]);
+
+      const eligibleCalls = policy.strictIsolation
+        ? (rawPhoneCalls || []).map((c) => normalizeDocTimestamps('calls', stripMongoMeta(c))).filter((c) => isEligibleCallRecord(c, policy))
+        : [];
+      const sets = policy.strictIsolation ? buildEligibleCallLookupSets(eligibleCalls) : null;
+
+      let customer = rawCustomer ? normalizeDocTimestamps('customers', stripMongoMeta(rawCustomer)) : null;
+      if (customer && policy.strictIsolation && !isEligibleCustomerForPolicy(customer, sets, policy)) {
+        customer = null;
+      }
+      if (customer && sets) {
+        if (customer.customerId) sets.customerIds.add(customer.customerId);
+        sets.normalizedPhones.add(normalized);
+      }
+
+      let lead = null;
+      for (const rl of rawLeads || []) {
+        const doc = normalizeDocTimestamps('leads', stripMongoMeta(rl));
+        if (!policy.strictIsolation || isEligibleLeadForPolicy(doc, sets, policy)) {
+          lead = doc;
+          break;
+        }
+      }
+      if (lead && sets) {
+        if (lead.leadId) sets.leadIds.add(lead.leadId);
+        sets.normalizedPhones.add(normalized);
+      }
+
+      let memory = rawMemory ? normalizeDocTimestamps('agentMemories', stripMongoMeta(rawMemory)) : null;
+      if (memory && policy.strictIsolation && !isEligibleMemoryForPolicy(memory, sets, policy)) {
+        memory = null;
+      }
+
+      let openAppointment = null;
+      for (const ra of rawAppts || []) {
+        const doc = normalizeDocTimestamps('appointments', stripMongoMeta(ra));
+        if (!policy.strictIsolation || isEligibleAppointmentForPolicy(doc, sets, policy)) {
+          openAppointment = doc;
+          break;
+        }
+      }
+      return { customer, lead, memory, openAppointment };
     },
     async upsertCustomerByPhone(phone, patch = {}) {
       const normalized = normalizePhoneNumber(phone || patch.normalizedPhone || '');
@@ -2540,6 +2629,7 @@ export async function createDataStore(config, options = {}) {
             if (fixed) updatedDoc = fixed;
           }
         }
+        invalidateCollectionCache('scriptVersions');
         return updatedDoc;
       }
 

@@ -32,6 +32,7 @@ export default function SarvamVerificationPanel({
   status,
   testBusy,
   onVerifyAll,
+  onSyncWebhooks = null,
   uiMode = 'simple'
 }) {
   const [showMatrix, setShowMatrix] = useState(uiMode === 'advanced');
@@ -138,6 +139,17 @@ export default function SarvamVerificationPanel({
         action={
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill tone={health.tone}>{health.label}</StatusPill>
+            {onSyncWebhooks && (checks?.webhookAuth?.ok === false || uiMode === 'advanced') && (
+              <button
+                type="button"
+                disabled={Boolean(testBusy)}
+                onClick={onSyncWebhooks}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-600/40 bg-white dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-slate-800 text-teal-700 dark:text-teal-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${testBusy === 'webhook_sync' ? 'animate-spin' : ''}`} />
+                {testBusy === 'webhook_sync' ? 'Syncing Webhook...' : 'Sync Sarvam Webhook'}
+              </button>
+            )}
             <button
               type="button"
               disabled={testBusy === 'voice'}

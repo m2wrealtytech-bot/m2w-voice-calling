@@ -268,9 +268,13 @@ export async function runGranularSarvamVerification({ config, store }) {
   ]);
 
   const webhookTargetUrl = publicWebhookProbe.baseUrl ? `${publicWebhookProbe.baseUrl}/api/webhooks/samvaad` : '';
+  const workspaceWebhooksFetched = apiKeyCheckOk && Array.isArray(workspaceWebhooks) && workspaceWebhooks.length > 0;
   const matchingWorkspaceWebhook = (workspaceWebhooks || []).find((w) =>
     webhookTargetUrl && String(w?.url || '').replace(/\/+$/, '') === webhookTargetUrl.replace(/\/+$/, '')
   ) || null;
+  const mismatchedWorkspaceWebhook = !matchingWorkspaceWebhook && workspaceWebhooksFetched
+    ? (workspaceWebhooks.find((w) => String(w?.url || '').includes('/api/webhooks/samvaad')) || workspaceWebhooks[0] || null)
+    : null;
   const matchingWorkspaceWebhookId = String(matchingWorkspaceWebhook?.webhook_id || matchingWorkspaceWebhook?.id || '').trim();
   const deploymentWebhookId = verification.deploymentWebhookConfig?.webhook_id || latestSettings?.sarvamVoiceStatus?.sarvamWebhookId || '';
   const deploymentWebhookAttached = Boolean(
@@ -278,9 +282,13 @@ export async function runGranularSarvamVerification({ config, store }) {
     (!matchingWorkspaceWebhookId || !deploymentWebhookId || deploymentWebhookId === verification.deploymentWebhookConfig.webhook_id)
   );
   const webhookSecretsConfigured = Boolean(config.samvaadWebhookSecret && config.crmLookupToken);
+  // Do NOT trust a cached sarvamWebhookId when live Sarvam workspace webhooks show a mismatched URL (e.g. an old tunnel).
+  const webhookUrlVerifiedOnSarvam = workspaceWebhooksFetched
+    ? Boolean(matchingWorkspaceWebhook)
+    : Boolean(matchingWorkspaceWebhook || latestSettings?.sarvamVoiceStatus?.sarvamWebhookId);
   const webhookAuthOk = Boolean(
     webhookSecretsConfigured &&
-    (matchingWorkspaceWebhook || latestSettings?.sarvamVoiceStatus?.sarvamWebhookId) &&
+    webhookUrlVerifiedOnSarvam &&
     deploymentWebhookAttached
   );
 
@@ -389,7 +397,9 @@ export async function runGranularSarvamVerification({ config, store }) {
         ? 'Missing SAMVAAD_WEBHOOK_SECRET or CRM_LOOKUP_TOKEN in backend configuration.'
         : webhookAuthOk
           ? `Authenticated lookup + signed Sarvam webhook active (${matchingWorkspaceWebhookId || deploymentWebhookId || 'verified'})`
-          : 'Backend secrets set; register/attach Sarvam deployment webhook to match PUBLIC_WEBHOOK_BASE_URL.',
+          : mismatchedWorkspaceWebhook
+            ? `Sarvam workspace webhook points to ${mismatchedWorkspaceWebhook.url} instead of ${webhookTargetUrl}. Click Sync Sarvam Webhook.`
+            : 'Backend secrets set; register/attach Sarvam deployment webhook to match PUBLIC_WEBHOOK_BASE_URL.',
       checkedAt
     },
     publishedRevision: {

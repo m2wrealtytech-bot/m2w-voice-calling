@@ -409,17 +409,20 @@ export function assessCallTransferFromPayload({
   );
   const endedAt = normalizeUtcIsoTimestamp(rawEndedAt, '');
 
+  const isBusyStatus = explicitTransferStatus.toLowerCase() === 'busy' || /\bbusy\b/i.test(rawFailureReason);
   const failureReason = transferStatus === 'connected_to_executive'
     ? ''
     : (
         rawFailureReason ||
-        (transferStatus === 'no_answer'
-          ? 'Senior executive phone did not answer the forwarded call.'
-          : transferStatus === 'failed'
-            ? 'Forwarded call could not connect to the senior executive.'
-            : transferStatus === 'status_not_confirmed'
-              ? 'Sarvam ended AI conversation for transfer (CALL_TRANSFER), but downstream executive answer was not confirmed by telephony logs.'
-              : 'Transfer requested; awaiting telephony transfer outcome.')
+        (isBusyStatus
+          ? 'Senior executive phone returned BUSY (line engaged, DND/spam-block auto-reject, or dual-SIM busy on the same handset).'
+          : transferStatus === 'no_answer'
+            ? 'Senior executive phone did not answer the forwarded call.'
+            : transferStatus === 'failed'
+              ? 'Forwarded call could not connect to the senior executive.'
+              : transferStatus === 'status_not_confirmed'
+                ? 'Sarvam ended AI conversation for transfer (CALL_TRANSFER), but downstream executive answer was not confirmed by telephony logs.'
+                : 'Transfer requested; awaiting telephony transfer outcome.')
       );
 
   const forwardedRecordingUrl = cleanStr(

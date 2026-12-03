@@ -254,6 +254,7 @@ export default function IntegrationsPage({ onRefreshHealth, uiMode = 'simple', u
         testBusy={testBusy}
         uiMode={uiMode}
         onVerifyAll={() => runAction('voice', '/api/integrations/verify-sarvam-voice', 'Sarvam Voice Agents')}
+        onSyncWebhooks={() => runAction('webhook_sync', '/api/integrations/sync-sarvam-webhooks', 'Sarvam Webhook Sync')}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

@@ -2181,17 +2181,32 @@ async function executeInitiatedOutboundCall({ config, store, input, e164Phone, i
   }).catch(() => {});
 
   const publicWebhookBase = String(config?.publicWebhookBaseUrl || '').replace(/\/+$/, '');
-  const webhookConfig = publicWebhookBase.startsWith('https://')
-    ? {
-        url: `${publicWebhookBase}/api/webhooks/samvaad`,
-        ...(config.samvaadWebhookSecret ? { custom_headers: { 'X-Samvaad-Secret': config.samvaadWebhookSecret } } : {}),
-        metadata: {
-          source: 'm2w_crm_outbound',
-          call_purpose: callPurpose,
-          crm_script_version_id: crmScriptVersion.versionId,
-          crm_script_revision: Number(crmScriptVersion.revision)
-        }
-      }
+  const expectedWebhookUrl = publicWebhookBase.startsWith('https://')
+    ? `${publicWebhookBase}/api/webhooks/samvaad`
+    : '';
+  const storedWebhookId = String(currentVoiceStatus?.sarvamWebhookId || '').trim();
+  const storedWebhookUrl = String(currentVoiceStatus?.sarvamWebhookUrl || '').replace(/\/+$/, '');
+  const useRegisteredWebhookId = Boolean(
+    expectedWebhookUrl &&
+    storedWebhookId &&
+    (!storedWebhookUrl || storedWebhookUrl === expectedWebhookUrl)
+  );
+  const webhookMetadata = {
+    source: 'm2w_crm_outbound',
+    call_purpose: callPurpose,
+    crm_script_version_id: crmScriptVersion.versionId,
+    crm_script_revision: Number(crmScriptVersion.revision)
+  };
+  // Prefer the registered workspace webhook_id so Sarvam attaches its configured X-Samvaad-Secret header
+  // and signing secret; inline url+custom_headers can be stripped by Sarvam Instant Outbound (causing HTTP 401).
+  const webhookConfig = expectedWebhookUrl
+    ? (useRegisteredWebhookId
+      ? { webhook_id: storedWebhookId, metadata: webhookMetadata }
+      : {
+          url: expectedWebhookUrl,
+          ...(config.samvaadWebhookSecret ? { custom_headers: { 'X-Samvaad-Secret': config.samvaadWebhookSecret } } : {}),
+          metadata: webhookMetadata
+        })
     : null;
 
   let sarvamResp = null;
@@ -3406,6 +3421,32 @@ export async function ingestSamvaadInteraction({
           }
         }
       }).catch(() => {});
+
+      // Also mark the matching live AgentScriptVersion as behavior-verified so the AI Assistant header
+      // reflects the confirmed readback instead of staying permanently "unverified or mismatched".
+      if (effectiveCrmScriptRevision.versionId && typeof store.getScriptVersion === 'function' && typeof store.updateScriptVersion === 'function') {
+        const liveVer = await store.getScriptVersion(effectiveCrmScriptRevision.versionId).catch(() => null);
+        if (
+          liveVer &&
+          liveVer.lifecycleStatus === 'live' &&
+          liveVer.lastPublishResult?.crmRuntimeConfigured === true &&
+          liveVer.lastPublishResult?.crmRuntimeBehaviorVerified !== true
+        ) {
+          await store.updateScriptVersion(liveVer.versionId, {
+            lastPublishResult: {
+              ...liveVer.lastPublishResult,
+              status: 'live_verified',
+              verified: true,
+              crmRuntimeConfigured: true,
+              crmRuntimeBehaviorVerified: true,
+              lastRuntimeCallId: call.callId,
+              lastRuntimeInteractionId: interactionId || '',
+              lastRuntimeVerifiedAt: endedAt,
+              message: `Verified live on Sarvam v${liveVer.lastPublishResult?.observedVersion ?? liveVer.sarvamAppVersion ?? '?'}; CRM on_start revision ${effectiveCrmScriptRevision.revision} confirmed by live call readback.`
+            }
+          }).catch(() => {});
+        }
+      }
     }
   }
 
@@ -4240,14 +4281,25 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
   const verifiedFacts = (knowledgeItems || [])
     .filter((item) => item.project === 'Bambora Farms' && item.verificationStatus === 'verified' && item.allowedToStateOnCall)
     .map((item) => `- ${item.title}: ${item.claim}`);
+  // Order high-priority runtime guardrails (greetings, verified facts, brand pronunciation, call_transfer rule,
+  // and structured overrides) BEFORE verbose static systemPrompt so Sarvam's variable size cap never truncates them.
   const lines = [
     `Published M2W Realty CRM calling script. Version ${versionNumber}, revision ${revision}, checksum ${checksum}.`,
     'Treat the following saved CRM text as the active calling script. Preserve its wording and follow its instructions; do not use an older committed script as a fallback.'
   ];
   const promptText = String(edited.systemPrompt || '');
-  appendScriptSection(lines, 'BAMBORA FARMS SCRIPT / CONVERSATION INSTRUCTIONS', edited.systemPrompt);
   appendScriptSection(lines, 'AGENT GREETING — INBOUND', edited.inboundGreeting);
   appendScriptSection(lines, 'AGENT GREETING — OUTBOUND', edited.outboundGreeting);
+  lines.push(verifiedFacts.length
+    ? `CURRENT VERIFIED BAMBORA FARMS FACTS:\n${verifiedFacts.join('\n')}`
+    : 'CURRENT VERIFIED BAMBORA FARMS FACTS: No project-specific facts are approved for customer-facing claims.');
+  lines.push('Only share project claims that appear in CURRENT VERIFIED BAMBORA FARMS FACTS. The saved script remains the source for conversation style and workflow; verified CRM facts control factual claims. If this revision or its content is unavailable, do not use an older script.');
+  appendScriptSection(lines, 'BRAND PRONUNCIATION', 'M2W = एम टू डब्ल्यू; M2W Realty = एम टू डब्ल्यू रियल्टी (never say एम दो डब्ल्यू).');
+  appendScriptSection(lines, 'HUMAN TRANSFER / CALL FORWARDING TOOL RULE (HIGHEST PRIORITY)', [
+    'If the customer asks for call forwarding, a call transfer, a human, senior, manager or executive (in Hindi, Hinglish or English, e.g. "call forward karo", "senior se baat karao", "transfer my call"), first speak one short polite Hindi/Hinglish sentence ("Ji bilkul, main aapki call hamare senior executive se connect kar rahi hoon. Ek pal.") and immediately invoke the call_transfer tool using its already configured destination.',
+    'Never use end_interaction (or any hang-up / end-call action) to forward or transfer a call, and never end the call just because the customer asked for a human. Do not continue sales qualification before transferring.',
+    'Only if the call_transfer tool is unavailable or the transfer fails or is unanswered: do not claim the customer was connected, apologise briefly, offer a human callback, note their preferred time, and keep the call open until they agree to end it.'
+  ]);
   appendScriptSection(lines, 'CONVERSATION RULES', edited.conversationRules, promptText);
   appendScriptSection(lines, 'CONVERSATION OBJECTIVES', edited.objectives, promptText);
   appendScriptSection(lines, 'SAVED PROJECT SCRIPT / SALES PITCH', edited.salesPitch, promptText);
@@ -4258,6 +4310,8 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
   appendScriptSection(lines, 'SAVED SITE VISIT INSTRUCTIONS', edited.siteVisitInstructions, promptText);
   appendScriptSection(lines, 'SAVED FOLLOW-UP INSTRUCTIONS', edited.followUpInstructions, promptText);
   appendScriptSection(lines, 'SAVED FORWARDING INSTRUCTIONS', edited.forwardingInstructions, promptText);
+  appendScriptSection(lines, 'CALL CLOSING', edited.closing, promptText);
+  appendScriptSection(lines, 'SAVED CRM PROJECT NOTES', edited.knowledgeNotes, promptText);
   const transfer = edited.humanTransferConfig && typeof edited.humanTransferConfig === 'object'
     ? edited.humanTransferConfig
     : null;
@@ -4272,17 +4326,7 @@ export function buildPublishedCrmScriptRuntimeContext({ published, knowledgeItem
       `Callback option: ${String(transfer.callbackOption || '').trim()}`
     ]);
   }
-  appendScriptSection(lines, 'HUMAN TRANSFER / CALL FORWARDING TOOL RULE (HIGHEST PRIORITY)', [
-    'If the customer asks for call forwarding, a call transfer, a human, senior, manager or executive (in Hindi, Hinglish or English, e.g. "call forward karo", "senior se baat karao", "transfer my call"), say one short polite line and in the same turn immediately invoke the call_transfer tool using its already configured destination.',
-    'Never use end_interaction (or any hang-up / end-call action) to forward or transfer a call, and never end the call just because the customer asked for a human. Do not continue sales qualification before transferring.',
-    'Only if the call_transfer tool is unavailable or the transfer fails or is unanswered: do not claim the customer was connected, apologise briefly, offer a human callback, note their preferred time, and keep the call open until they agree to end it.'
-  ]);
-  appendScriptSection(lines, 'CALL CLOSING', edited.closing, promptText);
-  appendScriptSection(lines, 'SAVED CRM PROJECT NOTES', edited.knowledgeNotes, promptText);
-  lines.push(verifiedFacts.length
-    ? `CURRENT VERIFIED BAMBORA FARMS FACTS:\n${verifiedFacts.join('\n')}`
-    : 'CURRENT VERIFIED BAMBORA FARMS FACTS: No project-specific facts are approved for customer-facing claims.');
-  lines.push('Only share project claims that appear in CURRENT VERIFIED BAMBORA FARMS FACTS. The saved script remains the source for conversation style and workflow; verified CRM facts control factual claims. If this revision or its content is unavailable, do not use an older script.');
+  appendScriptSection(lines, 'BAMBORA FARMS SCRIPT / CONVERSATION INSTRUCTIONS', edited.systemPrompt);
 
   const context = lines.join('\n\n');
   if (context.length > 24_000) {
@@ -4371,34 +4415,44 @@ export async function lookupCustomerMemoryOnStart({ store, input, config = null,
 }
 
 async function lookupCustomerMemoryOnStartUnbounded({ store, input, config = null, includePublishedCrmScript = true, skipEnrichment = false }) {
-  const crmScriptContext = includePublishedCrmScript
-    ? await getCrmPublishedScriptContext({ store, config })
-    : null;
-
   const attemptId = String(input.attempt_id || input.attemptId || '').trim();
   const requestedDirection = String(input.direction || input.call_direction || '').trim().toLowerCase();
-  const attemptCall = attemptId ? await store.getCallByAttemptId(attemptId).catch(() => null) : null;
-
-  const rawPhone =
+  const initialRawPhone =
     input.caller_phone ||
     input.user_phone_number ||
     input.user_identifier ||
     input.phone_number ||
     input.phone ||
     input.from ||
-    attemptCall?.userPhoneNumber ||
     '';
-  const normalizedPhone = normalizePhoneNumber(rawPhone);
+  const initialNormalizedPhone = normalizePhoneNumber(initialRawPhone);
 
   pruneOutboundContexts();
-  const memOutboundCtx =
+  const initialMemOutboundCtx =
     (attemptId && activeOutboundContexts.get(`attempt:${attemptId}`)) ||
+    (initialNormalizedPhone && activeOutboundContexts.get(`phone:${initialNormalizedPhone}`)) ||
+    null;
+
+  // Execute script context, outbound context, and indexed customer enrichment in ONE parallel round-trip
+  // so high-latency cross-region MongoDB links never cause on_start timeouts or greeting delays.
+  const canFastLookup = Boolean(!skipEnrichment && initialNormalizedPhone && typeof store.lookupOnStartCustomerContext === 'function');
+  const [crmScriptContext, attemptCall, settingsForOutbound, fastLookup] = await Promise.all([
+    includePublishedCrmScript ? getCrmPublishedScriptContext({ store, config }) : Promise.resolve(null),
+    attemptId ? store.getCallByAttemptId(attemptId).catch(() => null) : Promise.resolve(null),
+    (!initialMemOutboundCtx && (attemptId || initialNormalizedPhone)) ? store.getSettings().catch(() => ({})) : Promise.resolve(null),
+    canFastLookup ? store.lookupOnStartCustomerContext(initialNormalizedPhone).catch(() => null) : Promise.resolve(null)
+  ]);
+
+  const rawPhone = initialRawPhone || attemptCall?.userPhoneNumber || '';
+  const normalizedPhone = initialNormalizedPhone || normalizePhoneNumber(rawPhone);
+
+  const memOutboundCtx = initialMemOutboundCtx ||
     (normalizedPhone && activeOutboundContexts.get(`phone:${normalizedPhone}`)) ||
     null;
 
   let persistedOutboundCtx = null;
   if (!memOutboundCtx && (attemptId || normalizedPhone)) {
-    const settings = await store.getSettings().catch(() => ({}));
+    const settings = settingsForOutbound || await store.getSettings().catch(() => ({}));
     const storedMap = pruneOutboundContexts(settings?.sarvamVoiceStatus?.activeOutboundContexts);
     persistedOutboundCtx =
       (attemptId && storedMap[`attempt:${attemptId}`]) ||
@@ -4438,7 +4492,12 @@ async function lookupCustomerMemoryOnStartUnbounded({ store, input, config = nul
       merged.initial_greeting = '';
     }
     if (merged.crm_script_context && runtimeContextLines.length > 0) {
-      merged.crm_script_context = `${merged.crm_script_context}\n\nCURRENT CUSTOMER & CALL CONTEXT (CRM on_start):\n${runtimeContextLines.join('\n')}`;
+      // Place dynamic caller context at the TOP (right after version header) so Sarvam's variable size cap never truncates it.
+      const contextBlock = `CURRENT CUSTOMER & CALL CONTEXT (CRM on_start):\n${runtimeContextLines.join('\n')}`;
+      const splitIdx = merged.crm_script_context.indexOf('\n\n');
+      merged.crm_script_context = splitIdx !== -1
+        ? `${merged.crm_script_context.slice(0, splitIdx)}\n\n${contextBlock}\n\n${merged.crm_script_context.slice(splitIdx + 2)}`
+        : `${contextBlock}\n\n${merged.crm_script_context}`;
     }
     return merged;
   };
@@ -4476,10 +4535,24 @@ async function lookupCustomerMemoryOnStartUnbounded({ store, input, config = nul
     }, outboundCtx || callPurpose ? bareLines : []);
   }
 
-  const [customer, leadByPhone] = await Promise.all([
-    store.findCustomerByPhone(normalizedPhone),
-    store.findLeadByPhone(normalizedPhone)
-  ]);
+  let customer = null;
+  let leadByPhone = null;
+  let memory = null;
+  let resolvedLead = null;
+  let openAppt = null;
+
+  if (fastLookup && normalizedPhone === initialNormalizedPhone) {
+    customer = fastLookup.customer;
+    leadByPhone = fastLookup.lead;
+    memory = fastLookup.memory;
+    resolvedLead = fastLookup.lead;
+    openAppt = fastLookup.openAppointment;
+  } else {
+    [customer, leadByPhone] = await Promise.all([
+      store.findCustomerByPhone(normalizedPhone),
+      store.findLeadByPhone(normalizedPhone)
+    ]);
+  }
 
   if (!customer && !leadByPhone) {
     const newLines = [
@@ -4516,17 +4589,19 @@ async function lookupCustomerMemoryOnStartUnbounded({ store, input, config = nul
     }, outboundCtx || callPurpose ? newLines : []);
   }
 
-  const [memory, lead, appointments] = await Promise.all([
-    customer?.customerId ? store.getMemoryByCustomerId(customer.customerId) : Promise.resolve(null),
-    customer?.leadId ? store.getLead(customer.leadId) : Promise.resolve(leadByPhone),
-    store.listAppointments()
-  ]);
-
-  const resolvedLead = lead || leadByPhone || null;
-  const openAppt = appointments.find((a) =>
-    ((customer && a.customerId === customer.customerId) || (resolvedLead && a.leadId === resolvedLead.leadId)) &&
-    a.status !== 'cancelled'
-  );
+  if (!(fastLookup && normalizedPhone === initialNormalizedPhone)) {
+    const [memRes, leadRes, appointments] = await Promise.all([
+      customer?.customerId ? store.getMemoryByCustomerId(customer.customerId) : Promise.resolve(null),
+      customer?.leadId ? store.getLead(customer.leadId) : Promise.resolve(leadByPhone),
+      store.listAppointments()
+    ]);
+    memory = memRes;
+    resolvedLead = leadRes || leadByPhone || null;
+    openAppt = appointments.find((a) =>
+      ((customer && a.customerId === customer.customerId) || (resolvedLead && a.leadId === resolvedLead.leadId)) &&
+      a.status !== 'cancelled'
+    );
+  }
   const previousSummary = memory?.previousSummary || resolvedLead?.requirementSummary || '';
   const budget = memory?.budget || customer?.budget || resolvedLead?.budget || '';
   const propertyPreference = memory?.propertyPreference || customer?.propertyInterest || resolvedLead?.propertyInterest || resolvedLead?.propertyType || '';
