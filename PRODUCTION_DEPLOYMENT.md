@@ -51,7 +51,7 @@ The seven requested variable names are present in the Railway `server` service, 
 - Production frontend: HTTP 200; the deployed asset includes the relay UI and outbound readiness gate.
 - Railway `/health`, `/ready`, and `/api/health`: HTTP 200; MongoDB verified with read/write checks.
 - Draft authoring tests verify that production uses the configured Sarvam agent and deployment when an older draft carries retired IDs. The client production build and the MongoDB health and outbound runtime regression tests passed.
-- The last observed production preparation stopped on the retired agent ID before the draft target was corrected. Quality checks and publish approval still need a successful run against the current agent.
+- Production draft sync passed after the target was corrected. The quality check then hit an existing unique customer-memory record because it wrote its practice caller to Atlas. The check now runs against a temporary practice caller without writing customer data, and a regression test passed. The live deployment still needs a successful quality run and publish approval.
 - The n8n service answered `/healthz` with HTTP 200. Workflow execution still needs verification.
 
 ## Remaining steps

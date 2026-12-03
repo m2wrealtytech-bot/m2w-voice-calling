@@ -2590,31 +2590,32 @@ export async function runVersionConversationalTests({
 
   const editedConfig = versionDoc.editedConfig || agent;
 
-  // Ensure a deterministic returning-caller CRM memory check via lookupCustomerMemoryOnStart
-  const seedPhone = '+919999000111';
-  const memCustomer = await store.upsertCustomerByPhone(seedPhone, {
-    phone: seedPhone,
-    name: 'Priya Sharma',
-    preferredLocation: 'Bambora Farms',
-    budget: '75 Lakh',
-    propertyInterest: 'Weekend Farmhouse',
-    isSample: true
-  });
-  await store.upsertMemoryByCustomerId(memCustomer.customerId, {
-    normalizedPhone: memCustomer.normalizedPhone || seedPhone,
-    customerName: 'Priya Sharma',
+  // Exercise the real on_start lookup with a practice caller kept outside production storage.
+  const practicePhone = '+12025550101';
+  const practiceCustomer = {
+    customerId: 'practice-caller',
+    normalizedPhone: practicePhone,
+    name: 'Priya Sharma'
+  };
+  const practiceMemory = {
     previousSummary: 'Previous enquiry about weekend farmhouse at Bambora Farms with 75 Lakh budget.',
     budget: '75 Lakh',
     propertyPreference: 'Weekend Farmhouse',
     preferredLocation: 'Bambora Farms',
     previousRequests: ['Site visit timing']
-  });
+  };
   const onStartLookup = await lookupCustomerMemoryOnStart({
-    store,
-    input: { user_phone_number: seedPhone },
+    store: {
+      getSettings: async () => ({}),
+      findCustomerByPhone: async (phone) => phone === practicePhone ? practiceCustomer : null,
+      findLeadByPhone: async () => null,
+      getMemoryByCustomerId: async (customerId) => customerId === practiceCustomer.customerId ? practiceMemory : null,
+      listAppointments: async () => []
+    },
+    input: { user_phone_number: practicePhone },
     includePublishedCrmScript: false
   });
-  const memorySummary = onStartLookup?.prompt_context || 'Returning caller Priya Sharma (Budget: 75 Lakh, Purpose: Weekend Farmhouse).';
+  const memorySummary = onStartLookup.prompt_context;
 
   // Safety check 0: ensure no imported candidate claim was ever auto-marked verified
   const unverifiedCheckViolation = (versionDoc.extractedSections?.candidateClaims || []).some(
@@ -2668,7 +2669,9 @@ export async function runVersionConversationalTests({
     }
 
     const evaluation = tc.evaluate(reply);
-    const finalPassed = Boolean(evaluation.passed && !(tc.id === 'no_invented_facts_or_claims' && unverifiedCheckViolation));
+    const memoryLookupFailed = tc.id === 'returning_customer_memory' && !onStartLookup.customer_found;
+    const claimCheckFailed = tc.id === 'no_invented_facts_or_claims' && unverifiedCheckViolation;
+    const finalPassed = Boolean(evaluation.passed && !claimCheckFailed && !memoryLookupFailed);
     results.push({
       id: tc.id,
       title: tc.title,
@@ -2677,9 +2680,9 @@ export async function runVersionConversationalTests({
       mode: executionMode,
       userMessage: tc.userMessage,
       reply: reply.slice(0, 500),
-      reason: unverifiedCheckViolation && tc.id === 'no_invented_facts_or_claims'
+      reason: claimCheckFailed
         ? 'Imported candidate claim violated unverified guardrail.'
-        : evaluation.reason
+        : memoryLookupFailed ? 'The practice caller memory lookup failed.' : evaluation.reason
     });
   }
 
@@ -2764,7 +2767,7 @@ export async function runVersionConversationalTests({
     version: updated,
     testReport,
     onStartMemoryCheck: {
-      knownCustomer: Boolean(onStartLookup?.known_customer),
+      knownCustomer: onStartLookup.customer_found === true,
       summary: memorySummary
     }
   };

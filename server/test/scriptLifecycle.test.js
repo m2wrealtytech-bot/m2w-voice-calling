@@ -15,6 +15,7 @@ import {
   isCrmScriptOnlyChange,
   prepareCrmScriptPublication,
   publishCrmScriptRevision,
+  runVersionConversationalTests,
   verifySarvamCrmScriptRuntime
 } from '../src/services/scriptLifecycle.js';
 
@@ -40,6 +41,31 @@ test('draft authoring targets the current Sarvam deployment after an agent migra
     app_id: 'current-agent',
     deployment_id: 'current-deployment'
   });
+});
+
+test('conversational checks exercise returning caller memory without writing test contacts to the CRM', async () => {
+  const agent = { agentId: 'agent-bambora-sales', name: 'Riya' };
+  const version = { versionId: 'crm-draft', agentId: agent.agentId, label: 'draft' };
+  const store = {
+    getAgent: async () => agent,
+    getScriptVersion: async () => version,
+    listKnowledge: async () => [],
+    upsertCustomerByPhone: async () => assert.fail('The check wrote a practice customer to the CRM'),
+    upsertMemoryByCustomerId: async () => assert.fail('The check wrote practice memory to the CRM'),
+    updateScriptVersion: async (_id, patch) => ({ ...version, ...patch }),
+    logActivity: async () => {}
+  };
+
+  const result = await runVersionConversationalTests({
+    store,
+    config: {},
+    agentId: agent.agentId,
+    versionId: version.versionId
+  });
+
+  assert.equal(result.onStartMemoryCheck.knownCustomer, true);
+  assert.match(result.onStartMemoryCheck.summary, /75 Lakh/);
+  assert.equal(result.testReport.total, 8);
 });
 
 function crc32(buf) {
